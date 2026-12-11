@@ -77,15 +77,20 @@ trusts a HearthTube signed with it.
 
 ## How it works with Hearth
 
-HearthTube reads Hearth's profile provider (`content://com.thesiegs.hearth.profile`), described in Hearth's
-[provider contract](https://github.com/theSiegs/Hearth/blob/master/docs/provider-contract.md). It uses contract
-versions up to 7:
+HearthTube reads Hearth's profile provider (`content://com.thesiegs.hearth.profile`). The provider belongs to Hearth
+TV, the launcher app (HearthTV repository), and its contract is HearthTV's
+[provider-contract.md](https://github.com/theSiegs/HearthTV/blob/master/docs/provider-contract.md), current version 10.
+HearthTube uses contract versions up to 10; what it uses from each, and where in the code, is in
+[contracts/hearth-tv-provider.md](contracts/hearth-tv-provider.md). All of HearthTube's boundaries are on
+[contracts/BOUNDARIES.md](contracts/BOUNDARIES.md).
 
 | What | Since Hearth |
 |---|---|
 | Profile following, wallpaper, accent, clock and language | earlier versions |
 | YouTube time per day and the Home Assistant schedule lock (contract 6) | 2026.10.28 (kids only from 2026.10.49) |
 | "Share what's playing with Home Assistant", asked in Hearth's Home Assistant setup (contract 7) | 2026.10.58 |
+| A kids profile's started videos up, a parent's blocks down (contract 8) | contract 8 (2026-10-27) |
+| A kid's own hides up, a parent's "show it again" down (contract 10) | contract 10 (2026-10-28) |
 
 HearthTube tells Hearth how long videos played (milliseconds only), for the daily limit.
 
