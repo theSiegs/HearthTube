@@ -115,6 +115,14 @@ public class MobilePlaybackActivity extends MotherActivity implements PlaybackVi
     private AspectFrame mStage;
     private LinearLayout mFrame;
     private WatchPanel mPanel;
+    /** Upright: under the video, the page (title, channel, buttons) floats over Up next and scrolls off with it */
+    private FrameLayout mBelow;
+    private com.thesiegs.hearthtube.mobile.ui.DragThroughLayout mPageTop;
+    private final com.thesiegs.hearthtube.mobile.ui.ScrollFollow mPageFollow =
+            new com.thesiegs.hearthtube.mobile.ui.ScrollFollow(com.thesiegs.hearthtube.mobile.ui.ScrollFollow.UNTIL_TOP);
+    /** A drag down on the video (to the small window) is under way: the page follows the finger */
+    private boolean mPullingDown;
+    private android.view.VelocityTracker mVelocity;
     private boolean mKids;
     private int mMode = -1;
     private static final int MODE_STACK = 0; // upright: the video, the page under it
@@ -271,6 +279,25 @@ public class MobilePlaybackActivity extends MotherActivity implements PlaybackVi
             }
         });
 
+        // The whole page scrolls as one under the video, as on YouTube: the details float over the top of Up next, which
+        // starts below them, and they go up with its first scroll (and come back at its start)
+        mBelow = new FrameLayout(this);
+        mPageTop = new com.thesiegs.hearthtube.mobile.ui.DragThroughLayout(this);
+        mPageTop.setOrientation(LinearLayout.VERTICAL);
+        mPageTop.setTarget(mPanel.upNext());
+        mPageTop.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (mMode == MODE_STACK) {
+                mPanel.upNext().setTopInset(bottom - top);
+                mPageFollow.setRange(bottom - top);
+                mPageTop.setTranslationY(-mPageFollow.getOffset());
+            }
+        });
+        mPanel.upNext().setScrollWatcher((dy, atTop) -> {
+            if (mMode == MODE_STACK && mPageFollow.onScrolled(dy, atTop)) {
+                mPageTop.setTranslationY(-mPageFollow.getOffset());
+            }
+        });
+
         return outer;
     }
 
@@ -291,6 +318,11 @@ public class MobilePlaybackActivity extends MotherActivity implements PlaybackVi
         detach(mStage);
         detach(mPanel.details());
         detach(mPanel.upNext());
+        detach(mPageTop);
+        mBelow.removeAllViews();
+        mPageFollow.setOffset(0);
+        mPageTop.setTranslationY(0);
+        mPanel.upNext().setTopInset(0);
         detach(mActions.view());
         mFrame.removeAllViews();
         int match = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -309,8 +341,10 @@ public class MobilePlaybackActivity extends MotherActivity implements PlaybackVi
         if (mode == MODE_STACK) {
             mFrame.setOrientation(LinearLayout.VERTICAL);
             mFrame.addView(mStage, new LinearLayout.LayoutParams(match, wrap));
-            mFrame.addView(mPanel.details(), new LinearLayout.LayoutParams(match, wrap));
-            mFrame.addView(mPanel.upNext(), new LinearLayout.LayoutParams(match, 0, 1));
+            mBelow.addView(mPanel.upNext(), new FrameLayout.LayoutParams(match, match));
+            mPageTop.addView(mPanel.details(), new LinearLayout.LayoutParams(match, wrap));
+            mBelow.addView(mPageTop, new FrameLayout.LayoutParams(match, wrap, Gravity.TOP));
+            mFrame.addView(mBelow, new LinearLayout.LayoutParams(match, 0, 1));
         } else if (mode == MODE_SIDE) {
             mFrame.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout left = new LinearLayout(this);
@@ -484,27 +518,82 @@ public class MobilePlaybackActivity extends MotherActivity implements PlaybackVi
      * back on the left, ten forward on the right, and more taps in a row keep going; two in the middle pause or play.
      */
     private boolean onPlayerTouch(View view, MotionEvent event) {
+        int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+        // Raw: the page moves under the finger while it pulls down, so the view's own coordinates would drift
+        float dx = event.getRawX() - mDownX;
+        float dy = event.getRawY() - mDownY;
+
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                mDownX = event.getX();
-                mDownY = event.getY();
+                mDownX = event.getRawX();
+                mDownY = event.getRawY();
                 mDownAt = event.getEventTime();
+                mPullingDown = false;
+                mFrame.animate().cancel();
+                if (mVelocity != null) {
+                    mVelocity.recycle();
+                }
+                mVelocity = android.view.VelocityTracker.obtain();
+                mVelocity.addMovement(event);
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (mVelocity != null) {
+                    mVelocity.addMovement(event);
+                }
+                if (!mPullingDown && mMode == MODE_STACK && canPip() && isPullDown(dx, dy, slop)) {
+                    mPullingDown = true; // as YouTube's player, the page comes down with the finger
+                }
+                if (mPullingDown) {
+                    mFrame.setTranslationY(Math.max(0, dy - slop));
+                }
                 return true;
             case MotionEvent.ACTION_UP:
-                int slop = ViewConfiguration.get(this).getScaledTouchSlop();
-                boolean tap = Math.abs(event.getX() - mDownX) < slop && Math.abs(event.getY() - mDownY) < slop
-                        && event.getEventTime() - mDownAt < 300;
+                boolean tap = Math.abs(dx) < slop && Math.abs(dy) < slop && event.getEventTime() - mDownAt < 300;
 
-                if (tap) {
+                if (mPullingDown) {
+                    float speed = 0;
+                    if (mVelocity != null) {
+                        mVelocity.addMovement(event);
+                        mVelocity.computeCurrentVelocity(1000);
+                        speed = mVelocity.getYVelocity();
+                    }
+                    endPullDown(pullDownDone(dy, speed, slop, ViewConfiguration.get(this).getScaledMinimumFlingVelocity()));
+                } else if (tap) {
                     onTap(event.getX(), view.getWidth(), event.getEventTime());
-                } else if (mMode == MODE_STACK && event.getY() - mDownY > 6 * slop
-                        && event.getY() - mDownY > 2 * Math.abs(event.getX() - mDownX)) {
-                    enterPip(); // swiped down, as YouTube shrinks its player
                 }
 
                 return true;
+            case MotionEvent.ACTION_CANCEL:
+                if (mPullingDown) {
+                    endPullDown(false);
+                }
+                return true;
             default:
                 return true;
+        }
+    }
+
+    /** A drag down the video, well more down than sideways: the page follows it toward the small window */
+    static boolean isPullDown(float dx, float dy, int slop) {
+        return dy > slop && dy > 2 * Math.abs(dx);
+    }
+
+    /**
+     * Let go: the small window when the page came down far enough (as before: six touch slops) or was flung down;
+     * pushed back up or let go early, it goes back
+     */
+    static boolean pullDownDone(float dy, float velocityY, int slop, int minFling) {
+        return velocityY >= 0 && (dy > 6 * slop || velocityY > 3 * minFling);
+    }
+
+    private void endPullDown(boolean toSmallWindow) {
+        mPullingDown = false;
+
+        if (toSmallWindow) {
+            mFrame.setTranslationY(0); // the small window shows the video as it is
+            enterPip();
+        } else {
+            mFrame.animate().translationY(0).setDuration(180).start();
         }
     }
 

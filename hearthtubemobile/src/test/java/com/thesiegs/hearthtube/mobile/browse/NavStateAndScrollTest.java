@@ -41,41 +41,4 @@ public class NavStateAndScrollTest {
         assertEquals(-1, state.remembered(Destination.LIBRARY));
         assertEquals(3, state.remembered(Destination.SUBSCRIPTIONS));
     }
-
-    @Test
-    public void theBarsHideGoingDownAndComeBackGoingUp() {
-        ScrollHide hide = new ScrollHide(true, 4);
-        assertTrue(hide.isVisible());
-        assertFalse(hide.onScrolled(2, false)); // jitter
-        assertTrue(hide.onScrolled(20, false));
-        assertFalse(hide.isVisible());
-        assertFalse(hide.onScrolled(30, false)); // already hidden
-        assertTrue(hide.onScrolled(-10, false));
-        assertTrue(hide.isVisible());
-    }
-
-    @Test
-    public void theBarsAreAlwaysThereAtTheTop() {
-        ScrollHide hide = new ScrollHide(true, 4);
-        hide.onScrolled(50, false);
-        assertTrue(hide.onScrolled(0, true));
-        assertTrue(hide.isVisible());
-        assertFalse(hide.onScrolled(50, true)); // down while still at the top (overscroll): they stay
-    }
-
-    @Test
-    public void aTabletNeverHidesThem() {
-        ScrollHide hide = new ScrollHide(false, 4);
-        assertFalse(hide.onScrolled(500, false));
-        assertTrue(hide.isVisible());
-    }
-
-    @Test
-    public void showBringsThemBack() {
-        ScrollHide hide = new ScrollHide(true, 4);
-        hide.onScrolled(50, false);
-        assertTrue(hide.show());
-        assertFalse(hide.show());
-        assertTrue(hide.isVisible());
-    }
 }

@@ -134,7 +134,7 @@ final class WatchPanel {
     }
 
     /** Up next; GONE in a kids profile */
-    View upNext() {
+    VideoGrid upNext() {
         return mUpNext;
     }
 

@@ -43,6 +43,10 @@ public class VideoGrid extends FrameLayout {
     /** The list scrolled: dy is the way it went (positive is down the list); atTop when it is back at its start */
     public interface ScrollWatcher {
         void onScrolled(int dy, boolean atTop);
+
+        /** The list came to rest (the finger is off and a fling has run out) */
+        default void onScrollIdle() {
+        }
     }
 
     private final VideoRows mRows = new VideoRows();
@@ -105,6 +109,13 @@ public class VideoGrid extends FrameLayout {
         mList.setClipToPadding(false);
         mList.setPadding(dp(8), 0, dp(8), dp(16));
         mList.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrollStateChanged(RecyclerView recyclerView, int newState) {
+                if (newState == RecyclerView.SCROLL_STATE_IDLE && mScrollWatcher != null) {
+                    mScrollWatcher.onScrollIdle();
+                }
+            }
+
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
                 if (mScrollWatcher != null) {

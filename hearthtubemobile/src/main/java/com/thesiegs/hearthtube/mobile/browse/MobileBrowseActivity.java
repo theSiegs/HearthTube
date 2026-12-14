@@ -28,10 +28,12 @@ import com.liskovsoft.smartyoutubetv2.common.utils.ParentGate;
 import com.thesiegs.hearthtube.mobile.R;
 import com.thesiegs.hearthtube.mobile.parent.MobileParentMenu;
 import com.thesiegs.hearthtube.mobile.search.MobileSearchActivity;
+import com.thesiegs.hearthtube.mobile.ui.DragThroughLayout;
 import com.thesiegs.hearthtube.mobile.ui.HearthActivity;
 import com.thesiegs.hearthtube.mobile.ui.HearthLook;
 import com.thesiegs.hearthtube.mobile.ui.KidGate;
 import com.thesiegs.hearthtube.mobile.ui.KidMenu;
+import com.thesiegs.hearthtube.mobile.ui.ScrollFollow;
 import com.thesiegs.hearthtube.mobile.ui.SubPillStrip;
 import com.thesiegs.hearthtube.mobile.ui.ViewTeardown;
 import com.thesiegs.hearthtube.mobile.ui.VideoGrid;
@@ -74,9 +76,12 @@ public class MobileBrowseActivity extends HearthActivity implements BrowseView {
     private ImageView mAvatar;
     private LinearLayout mChipBar;
     /** The section chips and, under them, the sub-pills; it floats over the list and slides away on a phone as it scrolls */
-    private LinearLayout mHeader;
+    private DragThroughLayout mHeader;
     private NavBar mNav;
-    private ScrollHide mScrollHide = new ScrollHide(false, 0);
+    /** How far the bars have gone with the scrolling (0: all there); a tablet's range is 0, its bars stay */
+    private final ScrollFollow mBars =
+            new ScrollFollow(ScrollFollow.ANY_UP);
+    private boolean mBarsFollow;
     private VideoGrid mGrid;
     private boolean mGated;
     private NavState mState = new NavState();
@@ -251,7 +256,8 @@ public class MobileBrowseActivity extends HearthActivity implements BrowseView {
             }
         });
 
-        mHeader = new LinearLayout(this);
+        mHeader = new DragThroughLayout(this);
+        mHeader.setTarget(mGrid); // a drag up or down on the chips scrolls the list under them
         mHeader.setOrientation(LinearLayout.VERTICAL);
         mHeader.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         mHeader.addView(strip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -263,7 +269,10 @@ public class MobileBrowseActivity extends HearthActivity implements BrowseView {
         mRoot.addView(mNav, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // The list starts below the header and ends above the bar (or starts after the rail), whatever their size
-        mHeader.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> mGrid.setTopInset(bottom));
+        mHeader.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            mGrid.setTopInset(bottom);
+            updateBarsRange();
+        });
         mNav.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             // The chips start after the rail, not over it
             FrameLayout.LayoutParams header = (FrameLayout.LayoutParams) mHeader.getLayoutParams();
@@ -282,7 +291,17 @@ public class MobileBrowseActivity extends HearthActivity implements BrowseView {
                 mGrid.setStartInset(mNav.getVisibility() == View.VISIBLE ? right + dp(BAR_MARGIN_DP) / 2 : 0);
             }
         });
-        mGrid.setScrollWatcher(this::onGridScrolled);
+        mGrid.setScrollWatcher(new VideoGrid.ScrollWatcher() {
+            @Override
+            public void onScrolled(int dy, boolean atTop) {
+                onGridScrolled(dy, atTop);
+            }
+
+            @Override
+            public void onScrollIdle() {
+                settleBars();
+            }
+        });
         // Pull down at the top: the section on show loads again (not while a kids gate covers it)
         mGrid.setOnPullRefresh(() -> {
             if (!isGated()) {
@@ -319,36 +338,57 @@ public class MobileBrowseActivity extends HearthActivity implements BrowseView {
 
 
         // The bars hide while a phone scrolls; a rail never does (nothing else would be in its way)
-        mScrollHide = new ScrollHide(compact, dp(4));
-        mHeader.setTranslationY(0);
-        mNav.setTranslationY(0);
+        mBarsFollow = compact;
+        mBars.setOffset(0);
+        updateBarsRange();
         updateNav();
     }
 
-    // Hide on scroll: on a phone the chips and the bar slide away as the list goes down and come back as it goes up, so
-    // the videos get the screen; a tablet has room to keep them
+    // On a phone the chips and the bar move off with the finger as the list goes down and come back as soon as it goes
+    // up, as in Google's apps; when the list stops they settle all there or all gone. A tablet has room to keep them.
+
+    /** The chips' height is how far the finger takes them; the bar at the bottom goes the same share of its own way */
+    private void updateBarsRange() {
+        mBars.setRange(mBarsFollow ? mHeader.getBottom() : 0);
+        applyBars();
+    }
 
     private void onGridScrolled(int dy, boolean atTop) {
-        if (!mScrollHide.onScrolled(dy, atTop)) {
+        if (mBars.onScrolled(dy, atTop)) {
+            mHeader.animate().cancel();
+            mNav.animate().cancel();
+            applyBars();
+        }
+    }
+
+    private void applyBars() {
+        float gone = mBars.getFraction();
+        mHeader.setTranslationY(-gone * mHeader.getBottom());
+        mNav.setTranslationY(gone * Math.max(0, mRoot.getHeight() - mNav.getTop()));
+    }
+
+    /** The list stopped with the bars part way: they finish going, or come back, whichever is nearer */
+    private void settleBars() {
+        int target = mBars.settleTarget();
+
+        if (target == mBars.getOffset()) {
             return;
         }
 
-        if (mScrollHide.isVisible()) {
-            slideBars(true);
-        } else {
-            slideBars(false);
-        }
+        animateBars(target);
     }
 
     private void showBars() {
-        if (mScrollHide.show()) {
-            slideBars(true);
+        if (mBars.getOffset() != 0) {
+            animateBars(0);
         }
     }
 
-    private void slideBars(boolean visible) {
-        mHeader.animate().translationY(visible ? 0 : -mHeader.getBottom()).setDuration(150).start();
-        mNav.animate().translationY(visible ? 0 : mRoot.getHeight() - mNav.getTop()).setDuration(150).start();
+    private void animateBars(int target) {
+        mBars.setOffset(target);
+        float gone = mBars.getFraction();
+        mHeader.animate().translationY(-gone * mHeader.getBottom()).setDuration(150).start();
+        mNav.animate().translationY(gone * Math.max(0, mRoot.getHeight() - mNav.getTop())).setDuration(150).start();
     }
 
     /** A bar item was tapped: Search opens its screen; the destination on show scrolls to its top; another one opens */
