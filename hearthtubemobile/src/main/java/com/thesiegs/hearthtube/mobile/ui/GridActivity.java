@@ -2,7 +2,10 @@ package com.thesiegs.hearthtube.mobile.ui;
 
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
@@ -18,7 +21,11 @@ import com.thesiegs.hearthtube.mobile.channel.ChannelHeader;
  */
 public abstract class GridActivity extends HearthActivity {
     private VideoGrid mGrid;
-    private LinearLayout mRoot;
+    private FrameLayout mRoot;
+    /** Over the top of the list: the channel's header (if any) and the pills; it moves up as the list scrolls */
+    private DragThroughLayout mTop;
+    /** The header scrolls off with the list and comes back at its start; the pills stop under the slim bar */
+    private final ScrollFollow mFollow = new ScrollFollow(ScrollFollow.UNTIL_TOP);
     @Nullable
     private ChannelHeader mHeader;
 
@@ -35,8 +42,7 @@ public abstract class GridActivity extends HearthActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(this);
         mRoot = root;
         mGrid = new VideoGrid(this, new VideoGrid.Listener() {
             @Override
@@ -54,9 +60,24 @@ public abstract class GridActivity extends HearthActivity {
                 GridActivity.this.onScrollEnd(last);
             }
         });
+        // The list fills the screen; what is over its top floats (the list starts below it), so nothing changes the
+        // list's size while it scrolls and the cards don't jump under the finger
+        root.addView(mGrid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        mTop = new DragThroughLayout(this);
+        mTop.setOrientation(LinearLayout.VERTICAL);
+        mTop.setTarget(mGrid); // a drag up or down on the header scrolls the page
         // A channel has several shelves (Videos, Playlists, Live): pills to pick one, as on the home screen
-        root.addView(new SubPillStrip(this, mGrid, null), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(mGrid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        mTop.addView(new SubPillStrip(this, mGrid, null), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(mTop, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        mTop.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            mGrid.setTopInset(bottom - top);
+            updateFollowRange();
+        });
+        mGrid.setScrollWatcher((dy, atTop) -> {
+            if (mFollow.onScrolled(dy, atTop)) {
+                applyFollow();
+            }
+        });
         setContentView(root);
 
         onGridReady();
@@ -70,20 +91,41 @@ public abstract class GridActivity extends HearthActivity {
         mHeader = header;
         int width = ViewGroup.LayoutParams.MATCH_PARENT;
         int height = ViewGroup.LayoutParams.WRAP_CONTENT;
-        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(width, height);
+        mTop.addView(header, 0, new LinearLayout.LayoutParams(width, height));
+
+        FrameLayout.LayoutParams barParams = new FrameLayout.LayoutParams(width, height, Gravity.TOP);
         int margin = HearthLook.dp(this, 8);
         barParams.setMargins(margin, margin, margin, margin);
-        mRoot.addView(header.getCompactBar(), 0, barParams);
-        mRoot.addView(header, 1, new LinearLayout.LayoutParams(width, height));
+        View bar = header.getCompactBar();
+        mRoot.addView(bar, barParams);
+        bar.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> updateFollowRange());
+        header.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> updateFollowRange());
+    }
 
-        int threshold = HearthLook.dp(this, 8);
-        mGrid.setScrollWatcher((dy, atTop) -> {
-            if (atTop) {
-                header.setCollapsed(false);
-            } else if (dy > threshold) {
-                header.setCollapsed(true);
-            }
-        });
+    /** How far the top can go up: the header's height, less the room the slim bar takes once it shows */
+    private void updateFollowRange() {
+        if (mHeader == null) {
+            return;
+        }
+
+        View bar = mHeader.getCompactBar();
+        FrameLayout.LayoutParams barParams = (FrameLayout.LayoutParams) bar.getLayoutParams();
+        int barRoom = bar.getHeight() + barParams.topMargin + barParams.bottomMargin;
+        int range = Math.max(0, mHeader.getHeight() - barRoom);
+
+        if (range != mFollow.getRange()) {
+            mFollow.setRange(range);
+            applyFollow();
+        }
+    }
+
+    private void applyFollow() {
+        mTop.setTranslationY(-mFollow.getOffset());
+
+        if (mHeader != null) {
+            // The slim bar once the header has gone up behind it
+            mHeader.setCollapsed(mFollow.getRange() > 0 && mFollow.getOffset() >= mFollow.getRange());
+        }
     }
 
     @Nullable
@@ -131,9 +173,8 @@ public abstract class GridActivity extends HearthActivity {
     protected void clearGrid() {
         mGrid.clear();
 
-        if (mHeader != null) {
-            mHeader.setCollapsed(false);
-        }
+        mFollow.setOffset(0);
+        applyFollow();
     }
 
     protected void showProgress(boolean show) {
@@ -142,5 +183,11 @@ public abstract class GridActivity extends HearthActivity {
 
     protected void scrollToPosition(int position) {
         mGrid.scrollToPosition(position);
+
+        if (position > 0) {
+            // A jump down the list (back to where it was): the header is up, as if scrolled there
+            mFollow.setOffset(mFollow.getRange());
+            applyFollow();
+        }
     }
 }

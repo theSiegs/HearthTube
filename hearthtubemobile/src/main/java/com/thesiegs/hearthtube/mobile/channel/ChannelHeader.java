@@ -127,7 +127,8 @@ public class ChannelHeader extends LinearLayout {
         mCompact.setOrientation(HORIZONTAL);
         mCompact.setGravity(Gravity.CENTER_VERTICAL);
         mCompact.setPadding(dp(12), dp(8), dp(12), dp(8));
-        mCompact.setVisibility(GONE);
+        // Invisible rather than gone: the page measures it before it shows
+        mCompact.setVisibility(INVISIBLE);
         HearthLook.glassBar(mCompact);
         mCompactAvatar = avatar(context, dp(32));
         mCompact.addView(mCompactAvatar, new LayoutParams(dp(32), dp(32)));
@@ -153,8 +154,23 @@ public class ChannelHeader extends LinearLayout {
 
     /** The page is scrolled down (the slim bar shows) or back at its top (the full header shows) */
     public void setCollapsed(boolean collapsed) {
-        setVisibility(collapsed ? GONE : VISIBLE);
-        mCompact.setVisibility(collapsed && mTitle != null ? VISIBLE : GONE);
+        // The header itself stays (it has scrolled up out of sight): hiding it would change the list's size mid-scroll
+        boolean show = collapsed && mTitle != null;
+
+        if (show == (mCompact.getVisibility() == VISIBLE)) {
+            return;
+        }
+
+        mCompact.animate().cancel();
+
+        if (show) {
+            mCompact.setAlpha(0f);
+            mCompact.setVisibility(VISIBLE);
+            mCompact.animate().alpha(1f).setDuration(120).start();
+        } else {
+            mCompact.setAlpha(1f);
+            mCompact.setVisibility(INVISIBLE);
+        }
     }
 
     /**
