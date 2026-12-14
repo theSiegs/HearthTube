@@ -2,7 +2,8 @@
 
 > **Design, mostly built** (see Build order). How a parent reads what a kids profile started, and sets what it may not show,
 > without sitting at the kid's TV. Builds on what exists: HearthTube's watch log (`WatchLogData`) and its PIN-gated
-> Parent options, Hearth's provider contract (version 7, `docs/provider-contract.md` in Hearth) and Hearth's Home
+> Parent options, Hearth TV's provider contract (version 7 when this was drafted; now 10, `docs/provider-contract.md` in
+> the HearthTV repository, see [contracts/hearth-tv-provider.md](contracts/hearth-tv-provider.md)) and Hearth's Home
 > Assistant integration (`docs/home-assistant-integration.md` there).
 
 ## Why not "a parent HearthTube account"
@@ -105,7 +106,8 @@ Not interested, creator blocking or Hidden and blocked screen.
 
 ## Contract 8, for Hearth's page
 
-Written and committed on branch `parent-channel-contract-8` in the Hearth repo (not pushed).
+Written and committed on branch `parent-channel-contract-8` in the Hearth repo (not pushed). Kept as the design record;
+the contract itself now lives in the HearthTV repository's `docs/provider-contract.md` (version 10), which wins.
 
 - Columns: `parent_blocks` (text JSON or null), `parent_blocks_version` (integer, 0 when none).
 - Call: `report_started` (extras `time_ms`, `video_id`, `title`, `channel`, `channel_id`, and `parent_approved` true when a parent's PIN let
