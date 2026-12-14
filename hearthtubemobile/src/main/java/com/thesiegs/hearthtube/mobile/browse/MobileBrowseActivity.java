@@ -238,6 +238,18 @@ public class MobileBrowseActivity extends HearthActivity implements BrowseView {
                             channel.channelId, channel.title, video.channelId, video.getAuthor()))));
             return true;
         });
+        // A picked channel's circle has "View channel" beside it: its page, with its picture and Subscribe
+        strip.setOpenChannel(new SubPillStrip.OpenChannel() {
+            @Override
+            public boolean canOpen(com.thesiegs.hearthtube.mobile.ui.VideoRows.Pill pill) {
+                return HearthChannelMenu.isChannel(pill.tag);
+            }
+
+            @Override
+            public void open(com.thesiegs.hearthtube.mobile.ui.VideoRows.Pill pill) {
+                HearthChannelMenu.open(MobileBrowseActivity.this, (HearthSections.TitledGroup) pill.tag);
+            }
+        });
 
         mHeader = new LinearLayout(this);
         mHeader.setOrientation(LinearLayout.VERTICAL);

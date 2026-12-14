@@ -198,6 +198,14 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         return mChannel != null && mChannel.channelId != null ? mChannel.channelId : mChannelId;
     }
 
+    /**
+     * HearthTube: the channel the page shows now, by the ID its rows were asked for (a card kept from an earlier page
+     * may still be set), else the card's. Null when nothing is open.
+     */
+    public String getShownChannelId() {
+        return mChannelId != null ? mChannelId : getChannelId();
+    }
+
     public void setChannelId(String channelId) {
         mChannelId = channelId;
     }
