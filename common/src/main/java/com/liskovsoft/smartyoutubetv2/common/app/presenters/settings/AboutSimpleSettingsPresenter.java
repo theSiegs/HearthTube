@@ -46,6 +46,8 @@ public class AboutSimpleSettingsPresenter extends BasePresenter<Void> {
 
         // "Enable global search" is a setting, under General
 
+        com.liskovsoft.smartyoutubetv2.common.utils.phoneupdate.PhoneUpdateSettings.append(getContext(), settingsPresenter); // phones update themselves
+
         AboutSettingsPresenter.appendBackgroundCredit(getContext(), settingsPresenter);
 
         appendCredits(settingsPresenter);
@@ -60,6 +62,8 @@ public class AboutSimpleSettingsPresenter extends BasePresenter<Void> {
                 AboutSettingsPresenter.getVersionLine(getContext()));
 
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+
+        com.liskovsoft.smartyoutubetv2.common.utils.phoneupdate.PhoneUpdateSettings.append(getContext(), settingsPresenter); // phones update themselves
 
         AboutSettingsPresenter.appendBackgroundCredit(getContext(), settingsPresenter);
 

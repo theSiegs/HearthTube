@@ -147,6 +147,8 @@ dependencies {
 
     implementation 'io.reactivex.rxjava2:rxandroid:' + rxAndroidVersion
     implementation 'io.reactivex.rxjava2:rxjava:' + rxJavaVersion
+    implementation 'androidx.work:work-runtime:' + workVersion // HearthTube's own update (PhoneUpdateWorker)
+    implementation 'com.google.guava:guava:' + guavaVersion // the Work library's ListenableFuture, as in common
 
     testImplementation 'junit:junit:' + junitVersion
     testImplementation 'org.robolectric:robolectric:' + robolectricVersion

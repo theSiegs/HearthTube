@@ -16,8 +16,12 @@
     <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA" tools:node="remove" />
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" tools:node="remove" />
 
-    <!-- No updater yet (see update_urls in the resources) and nothing here uses Bluetooth -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <!-- HearthTube updates itself (common's PhoneUpdater): Glint, on Google Play, may not install other apps.
+         Nothing here uses Bluetooth. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: once HearthTube is its own installer of record, its updates go in without a tap (a normal
+         permission, granted at install) -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
 
     <!-- Glint, the phone launcher whose HearthTube tile shows what plays here (GlintChannel) -->
@@ -111,5 +115,13 @@
         <!-- Not for a kid's phone: the TV app's boot receiver and the zip restore that anything could send a file to -->
         <receiver android:name="com.liskovsoft.smartyoutubetv2.common.misc.RemoteControlReceiver" tools:ignore="MissingClass" tools:node="remove" />
         <activity android:name="com.liskovsoft.smartyoutubetv2.common.misc.BackupReceiverActivity" tools:ignore="MissingClass" tools:node="remove" />
+        <!-- The installer's answer for HearthTube's own update (common's PhoneUpdater) -->
+        <receiver
+            android:name=".update.PhoneUpdateResultReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.thesiegs.hearthtube.UPDATE_INSTALL_RESULT" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

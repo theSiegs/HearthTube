@@ -238,4 +238,15 @@
          sets smarttube_base_version (smarttubetv/build.gradle); SmartTube's own flavors leave it empty. -->
     <string name="smarttube_base_version" translatable="false"></string>
     <string name="version_based_on_smarttube">%1$s · based on SmartTube %2$s</string>
+    <!-- HearthTube on phones updates itself (PhoneUpdater) -->
+    <string name="phone_update_blocked">Updates are blocked on this phone. Ask a parent to allow installing apps.</string>
+    <string name="phone_update_allow">Allow HearthTube to install its own updates</string>
+    <string name="phone_update_install">Install update %1$s</string>
+    <string name="phone_update_ready">Update %1$s installs when the screen is off</string>
+    <string name="phone_update_checking">Looking for an update…</string>
+    <string name="phone_update_none">HearthTube is up to date</string>
+    <string name="phone_update_prompt_title">HearthTube update ready</string>
+    <string name="phone_update_prompt">Version %1$s. Android asks this once: after it, updates install by themselves while the phone sleeps.</string>
+    <string name="phone_update_later">Later</string>
+    <string name="phone_update_install_short">Install</string>
 </resources>

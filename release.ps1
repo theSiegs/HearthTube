@@ -34,6 +34,10 @@ $base = "https://github.com/$repo/releases/download/$tag"
 $abis = 'armeabi-v7a', 'arm64-v8a', 'x86'
 $versionFile = 'smarttubetv\src\hearthtube\release_version.txt'
 $apkDir = 'smarttubetv\build\outputs\apk\hearthtube\release'
+# HearthTube on phones and tablets (hearthtubemobile): built and published with the TV app, signed by Gradle with
+# Hearth's key alone (it never had the debug-key era, so no lineage). It updates itself from its own feed on the same
+# tag (common's PhoneUpdater): hearthtube-mobile.json, the APKs hearthtube-mobile_<abi>.apk.
+$mobileApkDir = 'hearthtubemobile\build\outputs\apk\release'
 
 # Signing. HearthTube's first releases were debug builds, signed with this PC's Android debug key (SHA-256 6748528f...).
 # Releases are now release builds signed with Hearth's release key (CN=Hearth, O=theSiegs, SHA-256 243bf074...), and
@@ -157,7 +161,7 @@ Set-Content $versionFile "$today.$number" -Encoding ascii
 # and stop the script here, leaving the version file changed. So errors don't stop it while Gradle runs: its exit code
 # decides.
 $ErrorActionPreference = 'Continue'
-& .\gradlew.bat :smarttubetv:assembleHearthtubeRelease "-PhearthtubeStable=$(if ($Stable) { 'true' } else { 'false' })"
+& .\gradlew.bat :smarttubetv:assembleHearthtubeRelease :hearthtubemobile:assembleRelease "-PhearthtubeStable=$(if ($Stable) { 'true' } else { 'false' })"
 $buildExit = $LASTEXITCODE
 $ErrorActionPreference = 'Stop'
 if ($DryRun -or $buildExit -ne 0) { [System.IO.File]::WriteAllText($versionPath, $lastText) }
@@ -217,6 +221,26 @@ try {
     Remove-Item Env:HEARTHTUBE_DEBUG_KEY_PASS, Env:HEARTHTUBE_STORE_PASS, Env:HEARTHTUBE_KEY_PASS -ErrorAction SilentlyContinue
 }
 Write-Host "Signed with Hearth's key ($($lineageDigests[-1].Substring(0, 8))...), rotated from the debug key ($($lineageDigests[0].Substring(0, 8))...)"
+
+# The phone and tablet app: signed by Gradle with Hearth's key; checked here that it is, and that it's this version
+$mobileBuilt = (Get-Content "$mobileApkDir\output-metadata.json" -Raw | ConvertFrom-Json).elements
+if (@($mobileBuilt | Where-Object { $_.versionName -ne $versionName -or $_.versionCode -ne $versionCode }).Count) {
+    throw "The phone app was built as another version than $versionName ($versionCode)."
+}
+foreach ($abi in $abis + 'universal') {
+    $apk = Join-Path $mobileApkDir "hearthtubemobile-$abi-release.apk"
+    if (-not (Test-Path $apk -PathType Leaf)) { throw "Not built: $apk" }
+    $digests = @(Get-CertDigests (& $apksigner verify --print-certs $apk) 'Signer #1')
+    if ($LASTEXITCODE -ne 0 -or $digests.Count -ne 1 -or $digests[0] -ne $lineageDigests[-1]) {
+        throw "The phone app isn't signed with Hearth's key: $apk"
+    }
+    Copy-Item $apk "$dist\hearthtube-mobile_$abi.apk"
+}
+$mobilePackage = [ordered]@{ downloadUrlList = @("$base/hearthtube-mobile_universal.apk") }
+foreach ($abi in $abis) { $mobilePackage["downloadUrlList_$abi"] = @("$base/hearthtube-mobile_$abi.apk") }
+$mobileFeed = [ordered]@{ package = $mobilePackage }
+$mobileFeed[$versionName] = [ordered]@{ versionCode = $versionCode; changelog = @($Notes) }
+[System.IO.File]::WriteAllText("$dist\hearthtube-mobile.json", ($mobileFeed | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding $false))
 
 # Update feed read by the app (format: SharedModules\appupdatechecker2 AppVersionChecker), its links on this tag
 $package = [ordered]@{ downloadUrlList = @("$base/hearthtube_universal.apk") }
