@@ -100,6 +100,8 @@ public class VideoGrid extends FrameLayout {
         mList = new RecyclerView(context);
         mList.setLayoutManager(mLayout);
         mList.setAdapter(mAdapter);
+        // Lists change by pages and sections, not by single cards: no fades (as before), only the changed cards drawn
+        mList.setItemAnimator(null);
         mList.setClipToPadding(false);
         mList.setPadding(dp(8), 0, dp(8), dp(16));
         mList.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -168,7 +170,13 @@ public class VideoGrid extends FrameLayout {
     /** What the list shows (the picked row with a strip, else everything), and the strip's pills */
     private void refresh() {
         boolean shelves = mShelves && !mRows.hasCircleStrip();
+        // At the start of the list, something new above the first card shows (the list doesn't hold on to the old first)
+        boolean atStart = !mList.canScrollVertically(-1);
         mAdapter.setItems(shelves ? mRows.shelves() : mRows.shown(mStripListener != null));
+
+        if (atStart) {
+            mList.scrollToPosition(0);
+        }
 
         if (mStripListener != null) {
             // Shelves replace the sub-pills (channels' circles stay a strip)

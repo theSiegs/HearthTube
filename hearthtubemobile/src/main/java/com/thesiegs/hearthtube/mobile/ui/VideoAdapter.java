@@ -3,6 +3,7 @@ package com.thesiegs.hearthtube.mobile.ui;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Outline;
+import android.os.Parcelable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -14,6 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -24,7 +26,9 @@ import com.liskovsoft.smartyoutubetv2.common.utils.AiSlopList;
 import com.thesiegs.hearthtube.mobile.R;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Header texts (Strings), video cards and shelves (a title over larger cards that scroll sideways, ending in a "See
@@ -46,15 +50,25 @@ public class VideoAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
     private final Listener mListener;
     private final List<Object> mItems = new ArrayList<>();
+    /** The shelves' cards come from one pool: a shelf scrolling into view takes the cards another one left */
+    private final RecyclerView.RecycledViewPool mShelfCards = new RecyclerView.RecycledViewPool();
+    /** Where each shelf was scrolled to, by its key, so a shelf scrolled away and back is where it was left */
+    private final Map<Object, Parcelable> mShelfPositions = new HashMap<>();
 
     public VideoAdapter(Listener listener) {
         mListener = listener;
+        mShelfCards.setMaxRecycledViews(ShelfAdapter.TYPE_CARD, 12);
     }
 
+    /**
+     * Only what changed is redrawn: a next page adds its cards below, and the cards already on screen (and the shelves'
+     * pictures) stay as they are instead of all being bound again mid-scroll
+     */
     public void setItems(List<Object> items) {
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new ItemDiff(new ArrayList<>(mItems), items), false);
         mItems.clear();
         mItems.addAll(items);
-        notifyDataSetChanged();
+        diff.dispatchUpdatesTo(this);
     }
 
     public boolean isHeader(int position) {
@@ -124,14 +138,18 @@ public class VideoAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             shelf.addView(title);
 
             RecyclerView cards = new RecyclerView(context);
-            cards.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
+            LinearLayoutManager layout = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false);
+            layout.setRecycleChildrenOnDetach(true); // off screen, its cards go back to the shared pool
+            cards.setLayoutManager(layout);
+            cards.setRecycledViewPool(mShelfCards);
+            cards.setItemAnimator(null);
             cards.setClipToPadding(false);
             cards.setPadding(dp(context, 4), 0, dp(context, 4), 0);
-            cards.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            cards.addOnItemTouchListener(new AxisLock(context));
             ShelfAdapter adapter = new ShelfAdapter(mListener);
             cards.setAdapter(adapter);
             shelf.addView(cards, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            return new ShelfHolder(shelf, title, adapter);
+            return new ShelfHolder(shelf, title, cards, adapter);
         }
 
         return newCard(context, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -151,7 +169,25 @@ public class VideoAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             ShelfHolder holderOf = (ShelfHolder) holder;
             holderOf.title.setText(shelf.title);
             holderOf.title.setVisibility(shelf.title == null || shelf.title.isEmpty() ? View.GONE : View.VISIBLE);
+            boolean sameShelf = holderOf.key != null && holderOf.key.equals(shelf.key);
+
+            if (!sameShelf) {
+                saveShelfPosition(holderOf);
+            }
+
+            holderOf.key = shelf.key;
             holderOf.adapter.set(shelf);
+
+            if (!sameShelf) {
+                Parcelable saved = mShelfPositions.get(shelf.key);
+                RecyclerView.LayoutManager layout = holderOf.cards.getLayoutManager();
+
+                if (saved != null && layout != null) {
+                    layout.onRestoreInstanceState(saved);
+                } else {
+                    holderOf.cards.scrollToPosition(0);
+                }
+            }
             return;
         }
 
@@ -161,6 +197,18 @@ public class VideoAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     @Override
     public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
         clearImage(holder);
+
+        if (holder instanceof ShelfHolder) {
+            saveShelfPosition((ShelfHolder) holder);
+        }
+    }
+
+    private void saveShelfPosition(ShelfHolder holder) {
+        RecyclerView.LayoutManager layout = holder.cards.getLayoutManager();
+
+        if (holder.key != null && layout != null) {
+            mShelfPositions.put(holder.key, layout.onSaveInstanceState());
+        }
     }
 
     private static void clearImage(RecyclerView.ViewHolder holder) {
@@ -243,7 +291,8 @@ public class VideoAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         more.setImageResource(R.drawable.ic_more_vert);
         more.setContentDescription(context.getString(R.string.card_more));
         more.setPadding(dp(context, 8), dp(context, 8), dp(context, 2), dp(context, 8));
-        more.setAlpha(0.85f);
+        // The icon's own alpha: a view alpha would draw every card's ⋮ through an extra offscreen layer each frame
+        more.setImageAlpha(217);
         more.setBackgroundResource(selectableBorderless(context));
         below.addView(more, new LinearLayout.LayoutParams(dp(context, 34), dp(context, 40)));
         card.addView(below, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -287,7 +336,7 @@ public class VideoAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
     /** The cards of one shelf and, after them, a "See more" card */
     private static final class ShelfAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-        private static final int TYPE_CARD = 0;
+        static final int TYPE_CARD = 0;
         private static final int TYPE_MORE = 1;
 
         private final Listener mListener;
@@ -298,8 +347,12 @@ public class VideoAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
 
         void set(VideoRows.Shelf shelf) {
+            boolean same = mShelf != null && ItemDiff.sameShelf(mShelf, shelf);
             mShelf = shelf;
-            notifyDataSetChanged();
+
+            if (!same) {
+                notifyDataSetChanged();
+            }
         }
 
         @Override
@@ -354,12 +407,145 @@ public class VideoAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
     private static final class ShelfHolder extends RecyclerView.ViewHolder {
         final TextView title;
+        final RecyclerView cards;
         final ShelfAdapter adapter;
+        /** The shelf it shows ({@link VideoRows.Shelf#key}), null before the first */
+        Object key;
 
-        ShelfHolder(View itemView, TextView title, ShelfAdapter adapter) {
+        ShelfHolder(View itemView, TextView title, RecyclerView cards, ShelfAdapter adapter) {
             super(itemView);
             this.title = title;
+            this.cards = cards;
             this.adapter = adapter;
+        }
+    }
+
+    /**
+     * A drag that starts on a shelf belongs to the shelf when it goes more sideways than up or down, and to the page
+     * when it goes more up or down, as in Google's apps. Without it the page took any drag that moved its touch slop
+     * up or down before the shelf saw the sideways part: a swipe along a shelf only 20 degrees off level scrolled the
+     * page instead.
+     */
+    static final class AxisLock implements RecyclerView.OnItemTouchListener {
+        private final int mSlop;
+        private float mDownX;
+        private float mDownY;
+        private boolean mDecided;
+        private boolean mPageOwns;
+
+        AxisLock(Context context) {
+            mSlop = android.view.ViewConfiguration.get(context).getScaledTouchSlop();
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(@NonNull RecyclerView shelf, @NonNull android.view.MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    mDownX = event.getX();
+                    mDownY = event.getY();
+                    mDecided = false;
+                    mPageOwns = false;
+                    // Until the drag shows its direction, the page waits
+                    shelf.getParent().requestDisallowInterceptTouchEvent(true);
+                    break;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (!mDecided) {
+                        float dx = Math.abs(event.getX() - mDownX);
+                        float dy = Math.abs(event.getY() - mDownY);
+
+                        if (dx > mSlop || dy > mSlop) {
+                            mDecided = true;
+                            mPageOwns = pageOwns(dx, dy);
+
+                            if (mPageOwns) {
+                                shelf.getParent().requestDisallowInterceptTouchEvent(false);
+                            }
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+
+            // Up or down: the shelf keeps still (the page takes the drag on the next move)
+            return mPageOwns;
+        }
+
+        @Override
+        public void onTouchEvent(@NonNull RecyclerView shelf, @NonNull android.view.MotionEvent event) {
+        }
+
+        @Override
+        public void onRequestDisallowInterceptTouchEvent(boolean disallow) {
+        }
+
+        /** More up or down than sideways: the page's */
+        static boolean pageOwns(float dx, float dy) {
+            return dy > dx;
+        }
+    }
+
+    /** Which items are the same (a video, a header, a shelf by its key) and whether one has to be drawn again */
+    static final class ItemDiff extends DiffUtil.Callback {
+        private final List<Object> mOld;
+        private final List<Object> mNew;
+
+        ItemDiff(List<Object> oldItems, List<Object> newItems) {
+            mOld = oldItems;
+            mNew = newItems;
+        }
+
+        @Override
+        public int getOldListSize() {
+            return mOld.size();
+        }
+
+        @Override
+        public int getNewListSize() {
+            return mNew.size();
+        }
+
+        @Override
+        public boolean areItemsTheSame(int oldPosition, int newPosition) {
+            return sameItem(mOld.get(oldPosition), mNew.get(newPosition));
+        }
+
+        @Override
+        public boolean areContentsTheSame(int oldPosition, int newPosition) {
+            Object before = mOld.get(oldPosition);
+            Object after = mNew.get(newPosition);
+
+            if (before instanceof VideoRows.Shelf) {
+                return sameShelf((VideoRows.Shelf) before, (VideoRows.Shelf) after);
+            }
+
+            // A header is its text; a video is drawn again only when it is another object (its details may differ)
+            return before instanceof String || before == after;
+        }
+
+        static boolean sameItem(Object before, Object after) {
+            if (before instanceof VideoRows.Shelf || after instanceof VideoRows.Shelf) {
+                return before instanceof VideoRows.Shelf && after instanceof VideoRows.Shelf
+                        && java.util.Objects.equals(((VideoRows.Shelf) before).key, ((VideoRows.Shelf) after).key);
+            }
+
+            return before.getClass() == after.getClass() && before.equals(after);
+        }
+
+        /** The same title and the very same videos in the same order */
+        static boolean sameShelf(VideoRows.Shelf before, VideoRows.Shelf after) {
+            if (!java.util.Objects.equals(before.key, after.key) || !java.util.Objects.equals(before.title, after.title)
+                    || before.videos.size() != after.videos.size()) {
+                return false;
+            }
+
+            for (int i = 0; i < before.videos.size(); i++) {
+                if (before.videos.get(i) != after.videos.get(i)) {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 
