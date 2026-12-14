@@ -22,6 +22,10 @@
     <string name="cast_sender_name">HearthTube on %s</string>
     <string name="player_fill">Fill</string>
     <string name="player_subscribe">Subscribe</string>
+    <string name="channel_subscribed">Subscribed ✓</string>
+    <string name="channel_unsubscribe">Unsubscribe</string>
+    <string name="channel_unsubscribe_confirm">Unsubscribe from %s?</string>
+    <string name="channel_open">View channel</string>
     <string name="player_bell">Bell</string>
     <string name="player_like">Like</string>
     <string name="player_dislike">Dislike</string>

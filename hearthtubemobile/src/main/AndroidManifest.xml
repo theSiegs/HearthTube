@@ -82,13 +82,17 @@
             android:screenOrientation="fullUser"
             android:supportsPictureInPicture="true" />
 
+        <!-- singleTop: the shared presenters "open" the page again each time its rows arrive (the TV's page is one
+             singleInstance activity); without it each call stacked a new empty page, which loaded and opened another -->
         <activity
             android:name=".channel.MobileChannelActivity"
             android:exported="false"
+            android:launchMode="singleTop"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
         <activity
             android:name=".channel.MobileChannelUploadsActivity"
             android:exported="false"
+            android:launchMode="singleTop"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
         <activity
             android:name=".search.MobileSearchActivity"

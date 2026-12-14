@@ -37,6 +37,26 @@ public final class HearthChannelMenu {
      * @return false: not a channel's row (All, a topic chip), nothing to show
      */
     public static boolean show(Context context, @Nullable TitledGroup row, OnChannelGone onGone) {
+        return withChannel(context, row, channel -> showMenu(context, channel, onGone));
+    }
+
+    /** HearthTube Mobile: the circle's channel page ("View channel" beside a picked circle) */
+    public static boolean open(Context context, @Nullable TitledGroup row) {
+        return withChannel(context, row, channel -> com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter
+                .instance(context).openChannel(channel));
+    }
+
+    /** True when the row is a channel's (not All, not a topic chip) */
+    public static boolean isChannel(@Nullable Object row) {
+        return row instanceof TitledGroup && ((TitledGroup) row).getChannel() != null;
+    }
+
+    private interface OnChannel {
+        void onChannel(Video channel);
+    }
+
+    /** The row's channel as a channel card, with its id (asked of one of its videos when the list has none) */
+    private static boolean withChannel(Context context, @Nullable TitledGroup row, OnChannel onChannel) {
         MediaItem channel = row != null ? row.getChannel() : null;
 
         if (context == null || channel == null) {
@@ -59,7 +79,7 @@ public final class HearthChannelMenu {
         }
 
         if (video.channelId != null) {
-            showMenu(context, video, onGone);
+            onChannel.onChannel(video);
         } else if (upload != null) {
             // The list of channels carries no ids: one of the channel's own videos says whose it is
             MessageHelpers.showMessage(context, R.string.wait_data_loading);
@@ -67,7 +87,7 @@ public final class HearthChannelMenu {
                 video.channelId = metadata.getChannelId();
 
                 if (video.channelId != null) {
-                    showMenu(context, video, onGone);
+                    onChannel.onChannel(video);
                 }
             });
         }

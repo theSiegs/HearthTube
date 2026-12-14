@@ -414,10 +414,14 @@ public class MobilePlaybackActivity extends MotherActivity implements PlaybackVi
         });
         mActions.add(ID_CHAPTERS, getString(R.string.player_chapters), this::showChapters);
         mActions.setVisible(ID_CHAPTERS, false);
-        // Acting as the signed-in account: never on a kid's phone, and only when someone is signed in
-        if (!com.liskovsoft.smartyoutubetv2.common.utils.ParentGate.isKidsProfile(this)
-                && com.liskovsoft.youtubeapi.service.YouTubeSignInService.instance().isSigned()) {
+        boolean signed = com.liskovsoft.youtubeapi.service.YouTubeSignInService.instance().isSigned();
+        boolean kid = com.liskovsoft.smartyoutubetv2.common.utils.ParentGate.isKidsProfile(this);
+        // Subscribe is something the TV lets a kid do on their own (the card's menu has it here too)
+        if (signed) {
             mActions.add(ID_SUBSCRIBE, getString(R.string.player_subscribe), () -> click(ID_SUBSCRIBE));
+        }
+        // The rest acts as the signed-in account: never on a kid's phone
+        if (signed && !kid) {
             mActions.add(0, getString(R.string.player_bell), () -> longClick(ID_SUBSCRIBE));
             mActions.add(ID_LIKE, getString(R.string.player_like), () -> click(ID_LIKE));
             mActions.add(ID_DISLIKE, getString(R.string.player_dislike), () -> click(ID_DISLIKE));

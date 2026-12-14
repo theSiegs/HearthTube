@@ -33,11 +33,23 @@ public class SubPillStrip extends HorizontalScrollView {
         boolean onLongPress(VideoRows.Pill pill);
     }
 
+    /** "View channel" beside a picked circle: open that channel's page; false when the circle is not a channel */
+    public interface OpenChannel {
+        boolean canOpen(VideoRows.Pill pill);
+        void open(VideoRows.Pill pill);
+    }
+
     private final VideoGrid mGrid;
     @Nullable
     private final LongPress mLongPress;
     private final LinearLayout mBar;
     private final List<View> mViews = new ArrayList<>();
+    private List<VideoRows.Pill> mPills = new ArrayList<>();
+    /** A picked channel's circle gets a "View channel" pill beside it, when this is set */
+    @Nullable
+    private OpenChannel mOpenChannel;
+    @Nullable
+    private TextView mOpenChip;
     private String mSignature;
 
     public SubPillStrip(Context context, VideoGrid grid, @Nullable LongPress longPress) {
@@ -57,17 +69,23 @@ public class SubPillStrip extends HorizontalScrollView {
         grid.setStripListener(this::show);
     }
 
+    public void setOpenChannel(@Nullable OpenChannel openChannel) {
+        mOpenChannel = openChannel;
+    }
+
     private void show(List<VideoRows.Pill> pills, int selected) {
         if (pills.isEmpty()) {
             setVisibility(GONE);
             mBar.removeAllViews();
             mViews.clear();
+            mPills = new ArrayList<>();
             mSignature = null;
             return;
         }
 
         String signature = signatureOf(pills);
         setVisibility(VISIBLE);
+        mPills = new ArrayList<>(pills);
 
         // Rows arrive one after another while a section loads: rebuild only when the pills are different, and keep the place
         if (!signature.equals(mSignature)) {
@@ -88,6 +106,42 @@ public class SubPillStrip extends HorizontalScrollView {
         }
 
         style(selected);
+        placeOpenChip(selected);
+    }
+
+    /** The "View channel" pill goes right after the picked circle, so it is next to what it opens */
+    private void placeOpenChip(int selected) {
+        if (mOpenChip != null && mOpenChip.getParent() != null) {
+            mBar.removeView(mOpenChip);
+        }
+
+        if (mOpenChannel == null || selected < 0 || selected >= mPills.size() || selected >= mViews.size()) {
+            return;
+        }
+
+        VideoRows.Pill pill = mPills.get(selected);
+
+        if (pill.iconUrl == null || !mOpenChannel.canOpen(pill)) {
+            return;
+        }
+
+        if (mOpenChip == null) {
+            mOpenChip = new TextView(getContext());
+            mOpenChip.setText(com.thesiegs.hearthtube.mobile.R.string.channel_open);
+            mOpenChip.setTextSize(13);
+            mOpenChip.setSingleLine(true);
+            mOpenChip.setPadding(dp(14), dp(6), dp(14), dp(6));
+            mOpenChip.setGravity(Gravity.CENTER);
+            HearthLook.chip(mOpenChip, true);
+        }
+
+        VideoRows.Pill target = pill;
+        mOpenChip.setOnClickListener(v -> mOpenChannel.open(target));
+        int index = mBar.indexOfChild(mViews.get(selected)) + 1;
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+        params.setMargins(0, 0, dp(8), dp(18)); // level with the circle, above its name
+        params.gravity = Gravity.CENTER_VERTICAL;
+        mBar.addView(mOpenChip, index, params);
     }
 
     /** What the pills look like: a change in it rebuilds them, the same pills picked differently only restyle them */
