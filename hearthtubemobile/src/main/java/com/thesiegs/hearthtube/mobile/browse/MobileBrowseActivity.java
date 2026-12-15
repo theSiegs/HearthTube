@@ -124,10 +124,41 @@ public class MobileBrowseActivity extends HearthActivity implements BrowseView {
     protected void initTheme() {
     }
 
+    /** Asked once per run of the app */
+    private static boolean sUpdateOffered;
+
+    /**
+     * HearthTube's first own update needs one tap (Android asks once whether it may update itself); later ones install
+     * by themselves with the screen off. Offered here, once per run, when one is downloaded and checked.
+     */
+    private void offerUpdate() {
+        if (sUpdateOffered || android.os.Build.VERSION.SDK_INT < 31) {
+            return;
+        }
+
+        com.liskovsoft.smartyoutubetv2.common.utils.phoneupdate.PhoneUpdater.State state =
+                com.liskovsoft.smartyoutubetv2.common.utils.phoneupdate.PhoneUpdater.state(this);
+        if (state != com.liskovsoft.smartyoutubetv2.common.utils.phoneupdate.PhoneUpdater.State.NEEDS_TAP) {
+            return;
+        }
+
+        sUpdateOffered = true;
+        String version = com.liskovsoft.smartyoutubetv2.common.utils.phoneupdate.PhoneUpdater.readyVersion(this);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(com.liskovsoft.smartyoutubetv2.common.R.string.phone_update_prompt_title)
+                .setMessage(getString(com.liskovsoft.smartyoutubetv2.common.R.string.phone_update_prompt, version))
+                .setPositiveButton(com.liskovsoft.smartyoutubetv2.common.R.string.phone_update_install_short,
+                        (dialog, which) -> com.liskovsoft.smartyoutubetv2.common.utils.phoneupdate.PhoneUpdater.installWithTap(this))
+                .setNegativeButton(com.liskovsoft.smartyoutubetv2.common.R.string.phone_update_later, null)
+                .show();
+    }
+
+
     @Override
     protected void onResume() {
         super.onResume();
         mPresenter.onViewResumed();
+        offerUpdate();
 
         // A kid's device has a Parent button; anyone else has Settings
         // (a gear, not a word, for anyone else)

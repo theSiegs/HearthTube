@@ -42,5 +42,8 @@ public class MobileApplication extends Application {
         viewManager.register(ChannelUploadsView.class, MobileChannelUploadsActivity.class, MobileBrowseActivity.class);
         viewManager.register(SearchView.class, MobileSearchActivity.class, MobileBrowseActivity.class);
         viewManager.register(SignInView.class, MobileSignInActivity.class, MobileBrowseActivity.class);
+
+        // HearthTube updates itself: a daily check, installed only with the screen off and no call
+        com.thesiegs.hearthtube.mobile.update.PhoneUpdateWorker.schedule(this);
     }
 }
