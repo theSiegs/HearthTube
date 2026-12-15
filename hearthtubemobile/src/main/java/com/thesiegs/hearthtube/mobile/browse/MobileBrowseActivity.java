@@ -484,7 +484,7 @@ public class MobileBrowseActivity extends HearthActivity implements BrowseView {
         mAvatar.setVisibility(url != null ? View.VISIBLE : View.GONE);
         mParentButton.setVisibility(url != null ? View.GONE : View.VISIBLE);
 
-        if (url != null) {
+        if (url != null && com.thesiegs.hearthtube.mobile.ui.Images.canLoad(this)) {
             com.bumptech.glide.Glide.with(this).load(url)
                     .apply(com.bumptech.glide.request.RequestOptions.circleCropTransform()).into(mAvatar);
         }

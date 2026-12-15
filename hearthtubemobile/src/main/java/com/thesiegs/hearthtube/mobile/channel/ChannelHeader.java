@@ -1,5 +1,6 @@
 package com.thesiegs.hearthtube.mobile.channel;
 
+import com.thesiegs.hearthtube.mobile.ui.Images;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
@@ -367,6 +368,10 @@ public class ChannelHeader extends LinearLayout {
 
         if (TextUtils.equals((String) shown, mAvatarUrl)) {
             return;
+        }
+
+        if (!Images.canLoad(view)) {
+            return; // the page closed
         }
 
         view.setTag(mAvatarUrl);

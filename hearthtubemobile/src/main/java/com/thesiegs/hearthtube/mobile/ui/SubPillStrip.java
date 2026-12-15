@@ -177,7 +177,9 @@ public class SubPillStrip extends HorizontalScrollView {
         FrameLayout ring = new FrameLayout(getContext());
         ring.setPadding(dp(3), dp(3), dp(3), dp(3));
         ImageView image = new ImageView(getContext());
-        Glide.with(getContext()).load(pill.iconUrl).apply(RequestOptions.circleCropTransform()).into(image);
+        if (Images.canLoad(getContext())) {
+            Glide.with(getContext()).load(pill.iconUrl).apply(RequestOptions.circleCropTransform()).into(image);
+        }
         ring.addView(image, new FrameLayout.LayoutParams(dp(48), dp(48)));
         // Sized: a vertical list stretches a view added without a size to its full width, and the ring turns oval
         circle.addView(ring, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
