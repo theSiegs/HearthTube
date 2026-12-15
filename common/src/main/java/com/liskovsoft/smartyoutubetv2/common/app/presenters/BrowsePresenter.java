@@ -59,6 +59,9 @@ import io.reactivex.disposables.Disposable;
 
 public class BrowsePresenter extends BasePresenter<BrowseView> implements SectionPresenter, VideoGroupPresenter, AccountChangeListener {
     private static final String TAG = BrowsePresenter.class.getSimpleName();
+    /** HearthTube: the screen is hidden (another screen or app on top), and a load failed meanwhile */
+    private boolean mViewPaused;
+    private boolean mFailedWhilePaused;
     @SuppressLint("StaticFieldLeak")
     private static BrowsePresenter sInstance;
     private final List<BrowseSection> mSections;
@@ -132,6 +135,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     @Override
     public void onViewPaused() {
         super.onViewPaused();
+        mViewPaused = true;
 
         saveSelectedItems();
     }
@@ -139,6 +143,15 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     @Override
     public void onViewResumed() {
         super.onViewResumed();
+        mViewPaused = false;
+
+        // HearthTube: a load failed while this screen was hidden (Android cuts a background app's network): load it again
+        if (mFailedWhilePaused && getView() != null) {
+            mFailedWhilePaused = false;
+            Utils.removeCallbacks(mRefreshSection);
+            refresh(false);
+            return;
+        }
 
         refreshIfNeeded();
     }
@@ -1250,6 +1263,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     private void handleLoadError(Throwable error) {
         if (getView() == null) {
+            return;
+        }
+
+        // HearthTube: no error for a load that failed while the screen was hidden; it loads again when shown
+        if (mViewPaused && error != null) {
+            getView().showProgressBar(false);
+            mFailedWhilePaused = true;
             return;
         }
 
