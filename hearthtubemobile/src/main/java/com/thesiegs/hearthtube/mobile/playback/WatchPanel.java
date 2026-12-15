@@ -1,5 +1,6 @@
 package com.thesiegs.hearthtube.mobile.playback;
 
+import com.thesiegs.hearthtube.mobile.ui.Images;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Outline;
@@ -173,6 +174,10 @@ final class WatchPanel {
     void setChannelIcon(@Nullable String url) {
         if (TextUtils.equals(url, mAvatarUrl)) {
             return;
+        }
+
+        if (!Images.canLoad(mAvatar)) {
+            return; // a player that closed while the next video opens: the new one gets the picture
         }
 
         mAvatarUrl = url;
