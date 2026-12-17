@@ -897,7 +897,17 @@ public class MobilePlaybackActivity extends MotherActivity implements PlaybackVi
         return false;
     }
 
+    @Override
+    public boolean isEmbedMuted() { // the phone player is never a muted preview
+        return false;
+    }
+
     // PlayerEngine
+
+    @Override
+    public Throwable getUnthrownError() {
+        return mEngine != null ? mEngine.getUnthrownError() : null;
+    }
 
     @Override
     public void openSabr(MediaItemFormatInfo formatInfo) {
