@@ -42,14 +42,16 @@ import java.util.List;
 public class SplashPresenter extends BasePresenter<SplashView> {
     private static final String TAG = SplashPresenter.class.getSimpleName();
     private static final long APP_INIT_DELAY_MS = 10_000;
+    private static final long UPDATES_CHECK_DELAY_MS = 20_000;
     @SuppressLint("StaticFieldLeak")
     private static SplashPresenter sInstance;
     private static boolean sRunOnce;
     private boolean mRunPerInstance;
     private final List<IntentProcessor> mIntentChain = new ArrayList<>();
     private String mBridgePackageName;
-    private final Runnable mRunBackgroundTasks = this::runBackgroundTasks;
-    private final Runnable mCheckForUpdates = this::checkForUpdates;
+    private final Runnable mRunAppInitTasks = this::runAppInitTasks;
+    private final Runnable mCheckForUpdatesTask = this::checkForUpdates;
+    private final Runnable mWarmUpCacheTask = () -> YouTubeServiceManager.instance().warmUpCacheIfNeeded();
 
     private interface IntentProcessor {
         boolean process(Intent intent);
@@ -71,7 +73,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
 
     public static void unhold() {
         if (sInstance != null) {
-            Utils.removeCallbacks(sInstance.mRunBackgroundTasks);
+            Utils.removeCallbacks(sInstance.mRunAppInitTasks, sInstance.mCheckForUpdatesTask, sInstance.mWarmUpCacheTask);
         }
         sInstance = null;
     }
@@ -108,13 +110,14 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     private void runPerInstanceTasks() {
         if (!mRunPerInstance) {
             mRunPerInstance = true;
-            Utils.postDelayed(mRunBackgroundTasks, APP_INIT_DELAY_MS);
             initIntentChain();
+            Utils.post(mWarmUpCacheTask);
+            Utils.postDelayed(mRunAppInitTasks, APP_INIT_DELAY_MS);
         }
     }
 
     private void runPerViewTasks() {
-        Utils.postDelayed(mCheckForUpdates, APP_INIT_DELAY_MS);
+        Utils.postDelayed(mCheckForUpdatesTask, UPDATES_CHECK_DELAY_MS);
         Utils.updateRemoteControlService(getContext());
 
         // Read before checkMasterPassword(): it may finish the view, leaving getView() null
@@ -154,8 +157,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         }
     }
 
-    private void runBackgroundTasks() {
-        YouTubeServiceManager.instance().refreshCacheIfNeeded(); // warm up player engine
+    private void runAppInitTasks() {
         enableHistoryIfNeeded();
         new Thread(() -> HomeChannelsCleanup.runOnce(getContext()), "HomeChannelsCleanup").start();
         LocalDriveBackupWorker.schedule(getContext());
