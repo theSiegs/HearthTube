@@ -2,55 +2,17 @@ package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import org.junit.Test;
 
-import java.net.URLDecoder;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class AiSListReportTest {
-    private static String decode(String text) throws Exception {
-        return URLDecoder.decode(text, "UTF-8");
-    }
-
-    private static String param(String url, String name) throws Exception {
-        for (String part : url.substring(url.indexOf('?') + 1).split("&")) {
-            if (part.startsWith(name + "=")) {
-                return decode(part.substring(name.length() + 1));
-            }
-        }
-        return null;
-    }
-
     @Test
-    public void issueUrlFillsTitleAndBody() throws Exception {
-        String url = AiSListReport.issueUrl("@SlopChannel", "UCabcdefghijklmnopqrstuv", "Slop", "dQw4w9WgXcQ", "voiceover",
-                AiSListReport.Confidence.MEDIUM);
-
-        assertTrue(url.startsWith("https://github.com/Override92/AiSList/issues/new?template=report-ai-channel.md&"));
-        assertFalse(url.contains("+"));
-        assertFalse(url.contains(" "));
-        assertEquals("Add @SlopChannel to Blocklist", param(url, "title"));
-        String body = param(url, "body");
-        assertTrue(body, body.contains("Channel: @SlopChannel https://www.youtube.com/@SlopChannel"));
-        assertTrue(body, body.contains("Reason: AI voice"));
-        assertTrue(body, body.contains("Evidence: https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
-        assertTrue(body, body.contains("Confidence: medium"));
-        assertTrue("QR-friendly length: " + url.length(), url.length() < 500);
-    }
-
-    @Test
-    public void issueUrlWithoutHandleOrVideo() throws Exception {
-        String url = AiSListReport.issueUrl(null, "UCabcdefghijklmnopqrstuv", "Some Name", null, "music",
-                AiSListReport.Confidence.HIGH);
-
-        assertEquals("Add Some Name to Blocklist", param(url, "title"));
-        String body = param(url, "body");
-        assertTrue(body, body.contains("Channel: https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv"));
-        assertTrue(body, body.contains("Evidence: (please add"));
-        assertTrue(body, body.contains("Confidence: high"));
-        assertTrue(body, body.contains("Reason: AI generated music"));
+    public void channelAndVideoUrls() {
+        assertEquals("https://www.youtube.com/@SlopChannel", AiSListReport.channelUrl("@SlopChannel", "UCabcdefghijklmnopqrstuv"));
+        assertEquals("https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv", AiSListReport.channelUrl(null, "UCabcdefghijklmnopqrstuv"));
+        assertEquals("https://www.youtube.com/watch?v=dQw4w9WgXcQ", AiSListReport.videoUrl("dQw4w9WgXcQ"));
     }
 
     @Test

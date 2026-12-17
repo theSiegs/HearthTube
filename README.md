@@ -33,8 +33,7 @@ set in Family Link and (optionally) the [Hearth TV](https://github.com/theSiegs/
 - A "Likely AI" label on videos from AI-made channels.
 - Hide a video, or "Don't show this creator", from a video's menu; one panel shows what's hidden and brings it back.
 - "Report AI channel…" in a video's menu sends its channel to [AiSList](https://github.com/Override92/AiSList) for
-  review (after you confirm), or shows a QR code that opens AiSList's GitHub report form on your phone, filled in.
-  Not in kids profiles.
+  review, after you confirm. Not in kids profiles.
 - Home starts with Continue watching; a Library with history, Watch later and playlists; subscriptions as channel
   circles.
 - Even volume between videos (loudness normalization).

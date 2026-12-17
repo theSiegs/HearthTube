@@ -103,7 +103,6 @@ dependencies {
     implementation 'com.google.guava:guava:' + guavaVersion // Work library deps
 
     implementation 'androidx.browser:browser:' + browserXVersion
-    implementation 'com.google.zxing:core:3.3.0' // HearthTube: the AiSList report form's QR code
 
     implementation 'androidx.core:core-ktx:' + kotlinCoreXVersion
     implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:' + kotlinVersion

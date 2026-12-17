@@ -27,7 +27,6 @@ HearthTube is new, and this policy will change as its features do. Each change i
 | Return YouTube Dislike | `returnyoutubedislikeapi.com` | The ID of the video playing | While the like and dislike counter is on (on by default) |
 | Bing photo of the day | `www.bing.com` | A request for the photo | Only if you choose it as the background (without Hearth). The phone app shows it by default, until you choose another background |
 | Report AI channel… | `api.aisloplist.com` (AiSList's submissions), and YouTube to look up the channel's handle | The channel's handle, one video's link as evidence, and HearthTube's fixed AiSList username. Nothing about you or your account | Only when you pick it in a video's menu and confirm. Not offered in kids profiles |
-| Report AI channel… (QR code) | Nothing from HearthTube: the QR code opens AiSList's GitHub report form on your phone, filled in, for you to check and send | | Only when you ask for the QR code |
 | Links in About | `api.qrserver.com` | The link being shown, to draw it as a QR code | When you open a link there |
 | Country flags | `flagcdn.com` | A country code | When a list of countries is shown |
 
@@ -99,7 +98,8 @@ Open an issue at [github.com/theSiegs/HearthTube/issues](https://github.com/theS
 
 ## Changes
 
-- 2026-12-17: the phone app is published, with its own updater; "Report AI channel…" sends to AiSList (or opens its
-  GitHub form from a QR code) instead of keeping reports on the device; the Hearth TV launcher's link.
+- 2026-12-17: the phone app is published, with its own updater; "Report AI channel…" sends to AiSList instead of
+  keeping reports on the device (the QR code for AiSList's GitHub form, in one pre-release, is gone); the Hearth TV
+  launcher's link.
 - 2026-10-20: the backup and the AI-channel list's retry are described; no cleartext (`http`) traffic; the phone app's background.
 - 2026-10-14: first HearthTube policy, replacing SmartTube's F-Droid policy.

@@ -2,7 +2,6 @@ package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
-import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -12,28 +11,16 @@ import java.util.regex.Pattern;
 
 /**
  * HearthTube: what "Report…" sends to AiSList (github.com/Override92/AiSList), in plain Java so it is tested apart
- * from Android. Two ways, as {@link AiSListSubmitter} uses them:
- * <ul>
- * <li>its submission API, as AiBlock (the maintainer's own add-on) sends it: {@code POST https://api.aisloplist.com}
- * with {@code channel_handle}, {@code video_url} and {@code username}; the maintainer OK'd a TV app using it in
- * Override92/AiSList#479;</li>
- * <li>its "Report AI Channel" GitHub issue form, opened filled in from a QR code: the fallback when the API fails or
- * the channel has no handle.</li>
- * </ul>
+ * from Android: its submission API, as {@link AiSListSubmitter} uses it and AiBlock (the maintainer's own add-on)
+ * sends it: {@code POST https://api.aisloplist.com} with {@code channel_handle}, {@code video_url} and
+ * {@code username}; the maintainer OK'd a TV app using it in Override92/AiSList#479.
  * Also: the handle from a YouTube page, what an HTTP answer means, and the last submissions not to send again.
  */
 public final class AiSListReport {
     public static final String API_URL = "https://api.aisloplist.com";
-    private static final String ISSUE_URL = "https://github.com/Override92/AiSList/issues/new";
-    private static final String TEMPLATE = "report-ai-channel.md";
     private static final String YOUTUBE = "https://www.youtube.com/";
     /** AiBlock remembers this many of the last submissions and won't send them again */
     public static final int RECENT_MAX = 150;
-
-    /** The AI detail kinds the old reports had, now the form's "reason" */
-    public static final String[] REASONS = {"video", "music", "voiceover", "images", "script"};
-
-    public enum Confidence { HIGH, MEDIUM }
 
     /** What an API answer means for the viewer */
     public enum Outcome {
@@ -44,7 +31,7 @@ public final class AiSListReport {
         REFUSED,
         /** 502: AiSList's submission server is down */
         OFFLINE,
-        /** Anything else: offer the form instead */
+        /** Anything else */
         FAILED
     }
 
@@ -86,50 +73,6 @@ public final class AiSListReport {
 
         Matcher matcher = Pattern.compile("\"message\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(responseBody);
         return matcher.find() ? matcher.group(1).replace("\\\"", "\"").replace("\\n", " ").replace("\\\\", "\\") : null;
-    }
-
-    /**
-     * The GitHub link that opens AiSList's "Report AI Channel" form with the title and body filled in. Its template
-     * has only a placeholder body; the body given here replaces it.
-     *
-     * @param handle "@name", or null when the channel has none (then its /channel/UC… URL and name stand in)
-     * @param videoId the evidence; null for a channel report from a card with no video
-     */
-    public static String issueUrl(String handle, String channelId, String channelName, String videoId, String reason,
-                                  Confidence confidence) {
-        String who = handle != null ? handle : (channelName != null && !channelName.isEmpty() ? channelName : channelId);
-        return ISSUE_URL + "?template=" + TEMPLATE + "&title=" + encode("Add " + who + " to Blocklist")
-                + "&body=" + encode(issueBody(handle, channelId, videoId, reason, confidence));
-    }
-
-    /** Short on purpose: the whole link has to fit a QR a phone reads off a TV */
-    static String issueBody(String handle, String channelId, String videoId, String reason, Confidence confidence) {
-        String channel = handle != null ? handle + " " + channelUrl(handle, channelId) : channelUrl(null, channelId);
-        String evidence = videoId != null ? videoUrl(videoId) : "(please add a link to one of its videos)";
-        return "Channel: " + channel + "\nReason: " + reasonText(reason) + "\nEvidence: " + evidence
-                + "\nConfidence: " + (confidence == Confidence.MEDIUM ? "medium" : "high") + "\n\nSent from HearthTube";
-    }
-
-    /** The form's wording for the reason, as its template words it (ai voice, generated visuals or scripts, ...) */
-    public static String reasonText(String reason) {
-        if (reason == null) {
-            return "AI generated";
-        }
-
-        switch (reason) {
-            case "video":
-                return "AI generated video";
-            case "music":
-                return "AI generated music";
-            case "voiceover":
-                return "AI voice";
-            case "images":
-                return "AI generated visuals";
-            case "script":
-                return "AI generated script";
-            default:
-                return "AI generated";
-        }
     }
 
     public static String channelUrl(String handle, String channelId) {
@@ -249,14 +192,6 @@ public final class AiSListReport {
 
         public List<String> keys() {
             return Collections.unmodifiableList(mKeys);
-        }
-    }
-
-    private static String encode(String text) {
-        try {
-            return URLEncoder.encode(text, "UTF-8").replace("+", "%20");
-        } catch (UnsupportedEncodingException e) {
-            throw new IllegalStateException(e);
         }
     }
 

@@ -51,7 +51,7 @@ public final class AiSListSubmitter {
         TOO_MANY,
         REFUSED,
         OFFLINE,
-        /** The channel's handle couldn't be found: the form is the way */
+        /** The channel's handle couldn't be found, so it can't be sent */
         NO_HANDLE,
         FAILED
     }
