@@ -1,7 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters.settings;
 
 import android.content.Context;
-import android.content.Intent;
 
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
@@ -9,21 +8,30 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
+import com.liskovsoft.smartyoutubetv2.common.utils.AiSListQrDialog;
+import com.liskovsoft.smartyoutubetv2.common.utils.AiSListReport;
+import com.liskovsoft.smartyoutubetv2.common.utils.AiSListSubmitter;
+import com.liskovsoft.smartyoutubetv2.common.utils.AiSListSubmitter.Channel;
+import com.liskovsoft.smartyoutubetv2.common.utils.AiSListSubmitter.Result;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.ParentGate;
-import com.liskovsoft.smartyoutubetv2.common.utils.ReportStore;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
-import com.liskovsoft.smartyoutubetv2.common.utils.VideoReport;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * HearthTube: reports for the community lists. The long-press menu's "Report…" (for everyone, kids too: it changes
- * nothing on screen) is one tap: AI generated, not appropriate for some ages, sponsored, or other, for the video or its
- * channel. A report is saved at that tap; a second panel then offers to say more (what kind of AI, which age), and
- * closing it is fine. Settings › General › Reports lists them (a tap removes one, behind the PIN) and shows or shares
- * the text to send on. What is stored is {@link ReportStore}.
+ * HearthTube: "Report AI channel…" sends a video's channel (or a channel card's) to AiSList, the list HearthTube's
+ * "Likely AI" labels and kids' filter come from. Two ways:
+ * <ol>
+ * <li>"Send the channel to AiSList": after a confirm, straight to AiSList's submission API ({@link AiSListSubmitter});
+ * the video is the evidence. Channels already on the lists, or sent from here before, aren't sent.</li>
+ * <li>"Show a QR code for AiSList's GitHub form": pick what is AI made and how sure, then a QR code opens AiSList's
+ * "Report AI Channel" issue form on a phone, filled in. Also offered whenever sending doesn't work (offline, a 429 or
+ * 403, no handle).</li>
+ * </ol>
+ * Not in kids' profiles: both ways leave the app (a report in public, a GitHub sign-in), an adult step. Nothing is
+ * kept on the device but the last handles sent (so they aren't sent again) and a back-off time.
  */
 public final class ReportPresenter {
     private static final long PANEL_CLOSE_MS = 300;
@@ -31,92 +39,150 @@ public final class ReportPresenter {
     private ReportPresenter() {
     }
 
-    /** The long-press menu, for a video that has an id (or a channel card that has a channel id) */
+    /** Whether "Report AI channel…" is offered for this video or channel card here */
+    public static boolean canReport(Context context, Video video) {
+        return context != null && video != null && !video.isChapter && (video.hasVideo() || hasChannel(video))
+                && !ParentGate.isKidsProfile(context);
+    }
+
+    /** The long-press menu */
     public static void appendMenuButton(Context context, AppDialogPresenter dialog, Video video) {
-        if (context == null || video == null || video.isChapter || (!video.hasVideo() && video.channelId == null)) {
+        if (!canReport(context, video)) {
             return;
         }
 
         dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.report_menu), option -> showReport(context, video)));
     }
 
-    /** Settings › General, under Blocked words */
-    public static void appendSettingsButton(Context context, AppDialogPresenter settingsPresenter) {
-        settingsPresenter.appendSingleButton(UiOptionItem.from(context.getString(R.string.reports),
-                option -> ParentGate.run(context, () -> showList(context))));
-    }
-
-    /** The report panel for this video (the player's Report button opens it too) */
+    /** The report panel for this video (the phone player's Report button opens it too) */
     public static void showReport(Context context, Video video) {
-        AppDialogPresenter dialog = AppDialogPresenter.instance(context);
-        boolean[] channel = {!video.hasVideo()};
-        boolean hasChannel = video.channelId != null && !video.channelId.isEmpty();
-
-        if (video.hasVideo() && hasChannel) {
-            List<OptionItem> scope = new ArrayList<>();
-            scope.add(UiOptionItem.from(context.getString(R.string.report_this_video), option -> channel[0] = false, true));
-            scope.add(UiOptionItem.from(context.getString(R.string.report_this_channel, video.getAuthor() != null ? video.getAuthor() : ""),
-                    option -> channel[0] = true, false));
-            dialog.appendRadioCategory(context.getString(R.string.report_what), scope);
+        if (!canReport(context, video)) {
+            return;
         }
 
-        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.report_ai),
-                option -> send(context, video, channel[0], VideoReport.Kind.AI_GENERATED)));
-        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.report_age),
-                option -> send(context, video, channel[0], VideoReport.Kind.AGE)));
-        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.report_sponsored),
-                option -> send(context, video, channel[0], VideoReport.Kind.SPONSORED)));
-        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.report_other),
-                option -> send(context, video, channel[0], VideoReport.Kind.OTHER)));
-        dialog.showDialog(context.getString(R.string.report_menu));
+        AppDialogPresenter dialog = AppDialogPresenter.instance(context);
+        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.report_send), option -> {
+            dialog.closeDialog();
+            resolve(context, video, channel -> send(context, channel));
+        }));
+        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.report_form), option -> {
+            dialog.closeDialog();
+            resolve(context, video, channel -> Utils.postDelayed(() -> showForm(context, channel), PANEL_CLOSE_MS));
+        }));
+        String name = video.getAuthor();
+        dialog.showDialog(name != null && !name.isEmpty() ? context.getString(R.string.report_title) + ": " + name
+                : context.getString(R.string.report_title));
     }
 
-    /** Saves the report now; for the kinds that can say more, the second panel opens after this one closes */
-    private static void send(Context context, Video video, boolean channel, VideoReport.Kind kind) {
-        VideoReport saved = ReportStore.report(context, video, channel, kind, null, 0);
-        AppDialogPresenter.instance(context).closeDialog();
+    private static void resolve(Context context, Video video, AiSListSubmitter.ChannelCallback callback) {
+        MessageHelpers.showMessage(context, R.string.report_looking_up);
+        AiSListSubmitter.resolve(video, callback);
+    }
 
-        if (saved == null) {
+    /** Checks, asks, sends; when it can't be sent, says why and opens the form */
+    private static void send(Context context, Channel channel) {
+        Result early = AiSListSubmitter.check(context, channel);
+
+        if (early != null) {
+            done(context, early, channel, null);
+            return;
+        }
+
+        AppDialogUtil.showConfirmationDialog(context, context.getString(R.string.report_confirm, channel.handle),
+                () -> AiSListSubmitter.submit(context, channel, (result, sent, message) -> done(context, result, sent, message)));
+    }
+
+    private static void done(Context context, Result result, Channel channel, String serverMessage) {
+        int message;
+        boolean offerForm = true;
+
+        switch (result) {
+            case SENT:
+                message = R.string.report_sent;
+                offerForm = false;
+                break;
+            case LISTED:
+                message = R.string.report_listed;
+                offerForm = false;
+                break;
+            case ALREADY_SENT:
+                message = R.string.report_already_sent;
+                offerForm = false;
+                break;
+            case BUSY:
+                message = R.string.report_busy;
+                offerForm = false;
+                break;
+            case WAITING:
+                message = R.string.report_waiting;
+                break;
+            case TOO_MANY:
+                message = R.string.report_too_many;
+                break;
+            case REFUSED:
+                message = R.string.report_refused;
+                break;
+            case OFFLINE:
+                message = R.string.report_offline;
+                break;
+            case NO_HANDLE:
+                message = R.string.report_no_handle;
+                break;
+            default:
+                message = R.string.report_failed;
+                break;
+        }
+
+        String text = context.getString(message);
+        if (serverMessage != null && !serverMessage.isEmpty() && result != Result.SENT) {
+            text = text + " (" + serverMessage + ")";
+        }
+        MessageHelpers.showLongMessage(context, text);
+
+        if (offerForm) {
+            Utils.postDelayed(() -> showForm(context, channel), PANEL_CLOSE_MS);
+        }
+    }
+
+    /** What is AI made and how sure, then the QR code for the filled-in form */
+    private static void showForm(Context context, Channel channel) {
+        if (channel.channelId == null && channel.handle == null) {
             MessageHelpers.showMessage(context, R.string.report_failed);
             return;
         }
 
-        MessageHelpers.showMessage(context, R.string.report_saved);
+        AppDialogPresenter dialog = AppDialogPresenter.instance(context);
+        String[] reason = {AiSListReport.REASONS[0]};
+        AiSListReport.Confidence[] confidence = {AiSListReport.Confidence.HIGH};
 
-        if (kind != VideoReport.Kind.OTHER) {
-            Utils.postDelayed(() -> showMore(context, video, channel, kind), PANEL_CLOSE_MS);
+        List<OptionItem> reasons = new ArrayList<>();
+        for (String tag : AiSListReport.REASONS) {
+            reasons.add(UiOptionItem.from(tagLabel(context, tag), option -> reason[0] = tag, tag.equals(reason[0])));
         }
+        dialog.appendRadioCategory(context.getString(R.string.report_reason), reasons);
+
+        List<OptionItem> sure = new ArrayList<>();
+        sure.add(UiOptionItem.from(context.getString(R.string.report_confidence_high),
+                option -> confidence[0] = AiSListReport.Confidence.HIGH, true));
+        sure.add(UiOptionItem.from(context.getString(R.string.report_confidence_medium),
+                option -> confidence[0] = AiSListReport.Confidence.MEDIUM, false));
+        dialog.appendRadioCategory(context.getString(R.string.report_confidence), sure);
+
+        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.report_show_qr), option -> {
+            dialog.closeDialog();
+            String url = AiSListReport.issueUrl(channel.handle, channel.channelId, channel.name, channel.videoId,
+                    reason[0], confidence[0]);
+            Utils.postDelayed(() -> AiSListQrDialog.show(context, context.getString(R.string.report_title), url), PANEL_CLOSE_MS);
+        }));
+        dialog.showDialog(context.getString(R.string.report_form));
     }
 
-    /** Optional: what kind of AI, which age, which kind of sponsoring. Picking replaces the saved report's detail */
-    private static void showMore(Context context, Video video, boolean channel, VideoReport.Kind kind) {
-        AppDialogPresenter dialog = AppDialogPresenter.instance(context);
-        List<OptionItem> options = new ArrayList<>();
-        options.add(UiOptionItem.from(context.getString(R.string.report_not_specified),
-                option -> ReportStore.report(context, video, channel, kind, null, 0), true));
-
-        if (kind == VideoReport.Kind.AGE) {
-            for (int age : VideoReport.AGES) {
-                options.add(UiOptionItem.from(context.getString(R.string.report_not_under, age),
-                        option -> ReportStore.report(context, video, channel, kind, null, age), false));
-            }
-        } else {
-            String[] tags = kind == VideoReport.Kind.AI_GENERATED ? VideoReport.AI_DETAILS : VideoReport.SPONSORED_DETAILS;
-
-            for (String tag : tags) {
-                options.add(UiOptionItem.from(tagLabel(context, tag),
-                        option -> ReportStore.report(context, video, channel, kind, tag, 0), false));
-            }
-        }
-
-        dialog.appendRadioCategory(context.getString(R.string.report_more), options);
-        dialog.showDialog(context.getString(R.string.report_saved));
+    private static boolean hasChannel(Video video) {
+        return video.channelId != null && !video.channelId.isEmpty();
     }
 
     private static String tagLabel(Context context, String tag) {
         switch (tag) {
-            case "video":
-                return context.getString(R.string.report_tag_video);
             case "music":
                 return context.getString(R.string.report_tag_music);
             case "voiceover":
@@ -125,52 +191,8 @@ public final class ReportPresenter {
                 return context.getString(R.string.report_tag_images);
             case "script":
                 return context.getString(R.string.report_tag_script);
-            case "paid-promotion":
-                return context.getString(R.string.report_tag_paid);
             default:
-                return context.getString(R.string.report_tag_self);
-        }
-    }
-
-    /** Each report is a button that removes it; then the text to send on, and a share button */
-    private static void showList(Context context) {
-        AppDialogPresenter dialog = AppDialogPresenter.instance(context);
-        List<VideoReport> reports = ReportStore.getReports(context);
-
-        if (!reports.isEmpty()) {
-            dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.reports_share), option -> share(context)));
-            dialog.appendLongTextCategory(context.getString(R.string.reports_text), UiOptionItem.from(ReportStore.export(context)));
-        }
-
-        for (VideoReport report : reports) {
-            dialog.appendSingleButton(UiOptionItem.from(describe(context, report),
-                    option -> AppDialogUtil.showConfirmationDialog(context, context.getString(R.string.report_remove), () -> {
-                        ReportStore.remove(context, report);
-                        dialog.closeDialog();
-                        Utils.postDelayed(() -> showList(context), PANEL_CLOSE_MS);
-                    })));
-        }
-
-        dialog.appendSingleButton(UiOptionItem.from(context.getString(reports.isEmpty() ? R.string.reports_empty : R.string.reports_hint)));
-        dialog.showDialog(context.getString(R.string.reports));
-    }
-
-    private static String describe(Context context, VideoReport report) {
-        return report.describe(context.getString(R.string.report_ai), context.getString(R.string.report_not_under),
-                context.getString(R.string.report_sponsored), context.getString(R.string.report_other),
-                context.getString(R.string.report_channel_word));
-    }
-
-    private static void share(Context context) {
-        try {
-            Intent intent = new Intent(Intent.ACTION_SEND);
-            intent.setType("text/plain");
-            intent.putExtra(Intent.EXTRA_TEXT, ReportStore.export(context));
-            Intent chooser = Intent.createChooser(intent, context.getString(R.string.reports_share));
-            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(chooser);
-        } catch (Exception e) { // no app to share to (a TV): the text is on the panel to read
-            MessageHelpers.showMessage(context, R.string.reports_no_share);
+                return context.getString(R.string.report_tag_video);
         }
     }
 }

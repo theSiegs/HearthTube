@@ -30,6 +30,9 @@ android {
         // More info: http://myhexaville.com/2017/03/10/android-multidex/
         // Additionally, you should extend your application from MultiDexApplication
         multiDexEnabled = true
+
+        // HearthTube: the username AiSList credits for "Report…" submissions (one for the app); Anonymous until registered
+        buildConfigField "String", "AISLIST_USERNAME", "\"${project.findProperty('aislistUsername') ?: 'Anonymous'}\""
     }
 
     buildTypes {
@@ -100,6 +103,7 @@ dependencies {
     implementation 'com.google.guava:guava:' + guavaVersion // Work library deps
 
     implementation 'androidx.browser:browser:' + browserXVersion
+    implementation 'com.google.zxing:core:3.3.0' // HearthTube: the AiSList report form's QR code
 
     implementation 'androidx.core:core-ktx:' + kotlinCoreXVersion
     implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:' + kotlinVersion

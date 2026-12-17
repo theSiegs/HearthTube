@@ -54,6 +54,8 @@ public final class AiSlopList {
     /** In the app's files, and in its assets (the copy it shipped with) */
     private static final String DIR = "aislist";
     private static final String PREFS = "hearthtube_aislist";
+    /** Where older versions kept "Report…" lines (ReportStore); deleted when found */
+    private static final String OLD_REPORTS = "hearthtube_reports";
     private static final String LABELS = "labels";
     private static final String DOWNLOADED_MS = "downloaded_ms";
     private static final String TRIED_MS = "tried_ms";
@@ -150,6 +152,16 @@ public final class AiSlopList {
         return ParentGate.isKidsProfile(context);
     }
 
+    /** On either AiSList list already (Report… doesn't send those again), by the channel ID */
+    public static boolean isListed(String channelId) {
+        if (channelId == null) {
+            return false;
+        }
+
+        start(null);
+        return sMatcher.isListed(channelId);
+    }
+
     /** Videos left out so far; compare two counts to see if any were */
     public static int getHiddenCount() {
         return sHiddenCount.get();
@@ -220,6 +232,9 @@ public final class AiSlopList {
                 Log.e(TAG, "Can't delete %s", name);
             }
         }
+
+        // The old on-device reports (before Report… went to AiSList): they had nowhere to go
+        context.deleteSharedPreferences(OLD_REPORTS);
 
         sMatcher = read(context);
         sLoaded = true;
@@ -338,7 +353,7 @@ public final class AiSlopList {
      * The app's usual OkHttp setup (DNS, TLS, timeouts), without its debug interceptors: they'd copy a whole list
      * into the log.
      */
-    private static OkHttpClient client() {
+    static OkHttpClient client() {
         OkHttpClient.Builder builder = OkHttpManager.instance().getClient().newBuilder();
         builder.interceptors().clear();
         builder.networkInterceptors().clear();

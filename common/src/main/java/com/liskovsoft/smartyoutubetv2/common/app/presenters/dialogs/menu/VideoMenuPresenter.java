@@ -203,7 +203,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
             }
         }
 
-        com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.ReportPresenter.appendMenuButton(getContext(), mDialogPresenter, mVideo); // HearthTube: reports, for kids too
+        com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.ReportPresenter.appendMenuButton(getContext(), mDialogPresenter, mVideo); // HearthTube: AiSList report, not in kids profiles
         appendMoreForParentButton();
 
         if (!mDialogPresenter.isEmpty()) {
@@ -228,7 +228,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
             }
         }
 
-        com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.ReportPresenter.appendMenuButton(getContext(), mDialogPresenter, mVideo); // HearthTube: reports, for kids too
+        com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.ReportPresenter.appendMenuButton(getContext(), mDialogPresenter, mVideo); // HearthTube: AiSList report, not in kids profiles
         appendMoreForParentButton();
 
         if (!mDialogPresenter.isEmpty()) {

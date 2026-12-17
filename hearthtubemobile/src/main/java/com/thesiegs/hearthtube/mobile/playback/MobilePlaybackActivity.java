@@ -484,13 +484,15 @@ public class MobilePlaybackActivity extends MotherActivity implements PlaybackVi
                     }
                 }));
 
-        mActions.add(0, getString(R.string.player_report), () -> {
-            Video video = mEngine != null ? mEngine.getVideo() : null;
+        if (!com.liskovsoft.smartyoutubetv2.common.utils.ParentGate.isKidsProfile(this)) { // an adult step: not for kids
+            mActions.add(0, getString(R.string.player_report), () -> {
+                Video video = mEngine != null ? mEngine.getVideo() : null;
 
-            if (video != null) {
-                ReportPresenter.showReport(this, video);
-            }
-        });
+                if (video != null) {
+                    ReportPresenter.showReport(this, video);
+                }
+            });
+        }
     }
 
     private void click(int id) {

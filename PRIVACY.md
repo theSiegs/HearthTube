@@ -1,6 +1,7 @@
 # HearthTube privacy policy
 
-**Last updated:** 2026-10-14. Applies to HearthTube (`com.thesiegs.hearthtube`), from version 2026.10.14.
+**Last updated:** 2026-12-17. Applies to HearthTube (`com.thesiegs.hearthtube`) on the TV and on phones and tablets,
+from version 2026.12.17.
 
 HearthTube is new, and this policy will change as its features do. Each change is listed at the end.
 
@@ -10,7 +11,7 @@ HearthTube is new, and this policy will change as its features do. Each change i
   working on HearthTube receives anything about you or your family.
 - It talks to **YouTube**, as any YouTube app does, with the YouTube account signed in on that profile.
 - Otherwise it connects only for the features below, and you can turn off each one that isn't essential.
-- Your settings, PIN, blocked words and sign-in tokens stay on the TV.
+- Your settings, PIN, blocked words and sign-in tokens stay on the device.
 
 ## What HearthTube connects to
 
@@ -18,16 +19,19 @@ HearthTube is new, and this policy will change as its features do. Each change i
 |---|---|---|---|
 | YouTube | YouTube and Google (`youtube.com`, `googleapis.com`, `ytimg.com`) | What any YouTube app sends: your sign-in, what you browse, search and watch. YouTube's own privacy policy and your account's settings (for kids, Family Link's) apply | Always |
 | Sign-in | Google (`oauth2.googleapis.com`) | Google's standard TV sign-in: you approve on a phone or computer, and HearthTube gets a token. Your password never reaches HearthTube | When you sign in |
-| Updates | GitHub (`github.com/theSiegs/HearthTube` releases) | A request for the update list, then the new version | At start and when you check. Only in the TV owner's profile, and not while Hearth updates HearthTube |
+| Updates (TV) | GitHub (`github.com/theSiegs/HearthTube` releases) | A request for the update list, then the new version | At start and when you check. Only in the TV owner's profile, and not while Hearth updates HearthTube |
+| Updates (phone app) | GitHub (`github.com/theSiegs/HearthTube` releases, `api.github.com` for the release's file digest) | A request for the update feed, then the new version | Once a day at most. Installs only a version signed with HearthTube's own key |
 | AI-channel list | GitHub (`raw.githubusercontent.com/Override92/AiSList`) | A request for each list | Once a day at most; after a failed try, again after an hour. A copy ships with the app |
 | SponsorBlock | `sponsor.ajay.app` | The ID of the video playing | On by default; Settings → SponsorBlock |
 | DeArrow | `sponsor.ajay.app`, `dearrow-thumb.ajay.app` | The IDs of the videos shown | Off by default |
 | Return YouTube Dislike | `returnyoutubedislikeapi.com` | The ID of the video playing | While the like and dislike counter is on (on by default) |
-| Bing photo of the day | `www.bing.com` | A request for the photo | Only if you choose it as the background (without Hearth). The phone app (not released yet) will show it by default, until you choose another background |
+| Bing photo of the day | `www.bing.com` | A request for the photo | Only if you choose it as the background (without Hearth). The phone app shows it by default, until you choose another background |
+| Report AI channel… | `api.aisloplist.com` (AiSList's submissions), and YouTube to look up the channel's handle | The channel's handle, one video's link as evidence, and HearthTube's fixed AiSList username. Nothing about you or your account | Only when you pick it in a video's menu and confirm. Not offered in kids profiles |
+| Report AI channel… (QR code) | Nothing from HearthTube: the QR code opens AiSList's GitHub report form on your phone, filled in, for you to check and send | | Only when you ask for the QR code |
 | Links in About | `api.qrserver.com` | The link being shown, to draw it as a QR code | When you open a link there |
 | Country flags | `flagcdn.com` | A country code | When a list of countries is shown |
 
-These services see the TV's IP address, like any website you visit. None of them gets your Google account, your
+These services see the device's IP address, like any website you visit. None of them gets your Google account, your
 sign-in token or your profile's name from HearthTube.
 
 ## Backup
@@ -43,7 +47,7 @@ settings are not copied anywhere unless you make this backup yourself.
 
 ## On the TV, with Hearth
 
-If the [Hearth](https://github.com/theSiegs/Hearth) launcher is installed, HearthTube and Hearth talk to each other
+If the [Hearth TV launcher](https://github.com/theSiegs/HearthTV) is installed, HearthTube and Hearth talk to each other
 on the TV only:
 
 - **HearthTube reads from Hearth:**
@@ -95,5 +99,7 @@ Open an issue at [github.com/theSiegs/HearthTube/issues](https://github.com/theS
 
 ## Changes
 
+- 2026-12-17: the phone app is published, with its own updater; "Report AI channel…" sends to AiSList (or opens its
+  GitHub form from a QR code) instead of keeping reports on the device; the Hearth TV launcher's link.
 - 2026-10-20: the backup and the AI-channel list's retry are described; no cleartext (`http`) traffic; the phone app's background.
 - 2026-10-14: first HearthTube policy, replacing SmartTube's F-Droid policy.
