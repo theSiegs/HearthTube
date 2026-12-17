@@ -19,7 +19,7 @@ HearthTube is new, and this policy will change as its features do. Each change i
 | YouTube | YouTube and Google (`youtube.com`, `googleapis.com`, `ytimg.com`) | What any YouTube app sends: your sign-in, what you browse, search and watch. YouTube's own privacy policy and your account's settings (for kids, Family Link's) apply | Always |
 | Sign-in | Google (`oauth2.googleapis.com`) | Google's standard TV sign-in: you approve on a phone or computer, and HearthTube gets a token. Your password never reaches HearthTube | When you sign in |
 | Updates | GitHub (`github.com/theSiegs/HearthTube` releases) | A request for the update list, then the new version | At start and when you check. Only in the TV owner's profile, and not while Hearth updates HearthTube |
-| AI-channel list | GitHub (`raw.githubusercontent.com`: `Override92/AiSList` for the channel IDs, `theSiegs/aislist-channel-ids` for the channel names) | A request for each list | Once a day at most; after a failed try, again after an hour. A copy ships with the app |
+| AI-channel list | GitHub (`raw.githubusercontent.com/Override92/AiSList`) | A request for each list | Once a day at most; after a failed try, again after an hour. A copy ships with the app |
 | SponsorBlock | `sponsor.ajay.app` | The ID of the video playing | On by default; Settings → SponsorBlock |
 | DeArrow | `sponsor.ajay.app`, `dearrow-thumb.ajay.app` | The IDs of the videos shown | Off by default |
 | Return YouTube Dislike | `returnyoutubedislikeapi.com` | The ID of the video playing | While the like and dislike counter is on (on by default) |

@@ -231,20 +231,16 @@ android {
 }
 
 // HearthTube: AiSList's lists of AI channels ship in the app (assets/aislist, read by AiSlopList), so kids profiles
-// are covered from the first start, even offline; the app fetches newer ones once a day. The ID lists are a must and
-// come from AiSList itself; the channel name lists (.tsv) are an extra from theSiegs/aislist-channel-ids, since AiSList
-// has no names. Each build fetches them fresh (at most once a day, into build/), so a release has
-// what the lists had that day. When a fetch fails, the copy from an earlier build stays, else the one in
+// are covered from the first start, even offline; the app fetches newer ones once a day. Both are AiSList's own lists
+// by channel ID (Override92/AiSList, CC BY-NC 4.0, by the AiSList contributors). Each build fetches them fresh (at
+// most once a day, into build/), so a release has what the lists had that day. When a fetch fails, the copy from an earlier build stays, else the one in
 // src/hearthtube/aislist goes in, and the build carries on. To refresh that copy now and then, copy
 // build/generated/aislist/assets/aislist/* over it, leaving out any line this repository's personal-data check flags
 // (and saying so in the file's header, as now).
 def aislistAssets = file("$buildDir/generated/aislist/assets")
 def fetchAiSlopLists = tasks.register('fetchAiSlopLists') {
-    def aislist = 'https://raw.githubusercontent.com/Override92/AiSList/main/AiSList/'
-    def names = 'https://raw.githubusercontent.com/theSiegs/aislist-channel-ids/main/lists/'
-    def urls = ['aislist_blocklist_channelids.txt': aislist, 'aislist_warnlist_channelids.txt': aislist,
-                'aislist_blocklist_channels.tsv': names, 'aislist_warnlist_channels.tsv': names]
-    def lists = urls.keySet() as List
+    def url = 'https://raw.githubusercontent.com/Override92/AiSList/main/AiSList/'
+    def lists = ['aislist_blocklist_channelids.txt', 'aislist_warnlist_channelids.txt']
     def out = new File(aislistAssets, 'aislist')
     def fallback = file('src/hearthtube/aislist')
     outputs.dir aislistAssets
@@ -257,12 +253,13 @@ def fetchAiSlopLists = tasks.register('fetchAiSlopLists') {
     doLast {
         out.mkdirs()
         // Gone from the sources; an older build's copy must not ship as well
-        ['aislist_blocklist_ids.txt', 'aislist_warnlist_ids.txt'].each { new File(out, it).delete() }
+        ['aislist_blocklist_ids.txt', 'aislist_warnlist_ids.txt', 'aislist_blocklist_channels.tsv',
+         'aislist_warnlist_channels.tsv'].each { new File(out, it).delete() }
         lists.each { name ->
             def list = new File(out, name)
             def copy = new File(fallback, name)
             try {
-                def connection = new URL(urls[name] + name).openConnection()
+                def connection = new URL(url + name).openConnection()
                 connection.connectTimeout = 5000
                 connection.readTimeout = 20000
                 def text = connection.inputStream.getText('UTF-8')

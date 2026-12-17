@@ -233,7 +233,6 @@
     <string name="search_only_ai_or_blocked">Nothing to show: every result was a Short, had a blocked word or came from a channel on a list of AI-made channels</string>
     <string name="credit_aislist">AI channel list: AiSList, by its contributors</string>
     <string name="credit_aislist_license">AiSList\'s license: CC BY-NC 4.0</string>
-    <string name="credit_aislist_ids">AiSList by channel ID</string>
     <!-- About's version: HearthTube's (a release date) and the SmartTube version it's built on. The hearthtube flavor
          sets smarttube_base_version (smarttubetv/build.gradle); SmartTube's own flavors leave it empty. -->
     <string name="smarttube_base_version" translatable="false"></string>

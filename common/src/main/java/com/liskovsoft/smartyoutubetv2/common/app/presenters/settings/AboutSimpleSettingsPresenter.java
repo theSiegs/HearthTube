@@ -133,7 +133,6 @@ public class AboutSimpleSettingsPresenter extends BasePresenter<Void> {
                 {getContext().getString(R.string.credit_hearth), "https://github.com/theSiegs/Hearth"},
                 {getContext().getString(R.string.credit_aislist), "https://github.com/Override92/AiSList"},
                 {getContext().getString(R.string.credit_aislist_license), "https://creativecommons.org/licenses/by-nc/4.0/"},
-                {getContext().getString(R.string.credit_aislist_ids), "https://github.com/theSiegs/aislist-channel-ids"},
         };
 
         List<OptionItem> items = new ArrayList<>();

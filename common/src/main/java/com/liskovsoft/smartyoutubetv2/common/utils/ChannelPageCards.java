@@ -4,10 +4,12 @@ import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 
+import java.text.Normalizer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * HearthTube: YouTube's TV channel pages leave the channel's ID off their video cards, so what goes by the channel
@@ -242,7 +244,28 @@ public final class ChannelPageCards {
     }
 
     private static boolean sameName(String a, String b) {
-        return a != null && b != null && AiSlopMatcher.normalizeName(a).equals(AiSlopMatcher.normalizeName(b));
+        return a != null && b != null && normalizeName(a).equals(normalizeName(b));
+    }
+
+    /** Any run of spaces, tabs, line ends and the like */
+    private static final Pattern SPACES = Pattern.compile("[\\s\\p{Z}]+");
+
+    /**
+     * A channel name the way names are compared: Unicode compatibility forms folded (NFKC: full-width letters,
+     * ligatures, styled letters), case folded, spaces trimmed and each run of them made one. Nothing else: "Cats" and
+     * "Cats TV" stay different names. Never null.
+     */
+    static String normalizeName(String name) {
+        if (name == null) {
+            return "";
+        }
+
+        String folded = Normalizer.normalize(name, Normalizer.Form.NFKC);
+        // Upper then lower case folds more than lower case alone (ß and ss, final and other sigma)
+        folded = folded.toUpperCase(Locale.ROOT).toLowerCase(Locale.ROOT);
+        folded = Normalizer.normalize(folded, Normalizer.Form.NFKC);
+
+        return SPACES.matcher(folded).replaceAll(" ").trim();
     }
 
     private static boolean isBlank(CharSequence text) {
