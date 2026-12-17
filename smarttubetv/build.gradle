@@ -241,20 +241,21 @@ def aislistAssets = file("$buildDir/generated/aislist/assets")
 def fetchAiSlopLists = tasks.register('fetchAiSlopLists') {
     def url = 'https://raw.githubusercontent.com/Override92/AiSList/main/AiSList/'
     def lists = ['aislist_blocklist_channelids.txt', 'aislist_warnlist_channelids.txt']
+    // Gone from the sources; an older build's copy must not ship as well
+    def old = ['aislist_blocklist_ids.txt', 'aislist_warnlist_ids.txt', 'aislist_blocklist_channels.tsv',
+               'aislist_warnlist_channels.tsv']
     def out = new File(aislistAssets, 'aislist')
     def fallback = file('src/hearthtube/aislist')
     outputs.dir aislistAssets
     outputs.upToDateWhen {
-        lists.every { name ->
+        old.every { !new File(out, it).exists() } && lists.every { name ->
             def list = new File(out, name)
             list.isFile() && System.currentTimeMillis() - list.lastModified() < 24 * 60 * 60 * 1000L
         }
     }
     doLast {
         out.mkdirs()
-        // Gone from the sources; an older build's copy must not ship as well
-        ['aislist_blocklist_ids.txt', 'aislist_warnlist_ids.txt', 'aislist_blocklist_channels.tsv',
-         'aislist_warnlist_channels.tsv'].each { new File(out, it).delete() }
+        old.each { new File(out, it).delete() }
         lists.each { name ->
             def list = new File(out, name)
             def copy = new File(fallback, name)
