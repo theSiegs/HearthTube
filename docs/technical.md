@@ -5,7 +5,7 @@ For people sideloading HearthTube, or curious how it works. Parents don't need a
 
 ## Install files
 
-Every release has four files. Hearth picks the right one by itself.
+Every release has four TV files. Hearth picks the right one by itself.
 
 | File | For |
 |---|---|
@@ -19,6 +19,8 @@ Every release has four files. Hearth picks the right one by itself.
 ```sh
 adb install hearthtube_universal.apk
 ```
+
+The phone and tablet app has the same four, named `hearthtube-mobile_<abi>.apk` (see [mobile.md](mobile.md)).
 
 All files: [releases](https://github.com/theSiegs/HearthTube/releases).
 
@@ -144,8 +146,8 @@ link and remembered profile name. The parent PIN and the other settings are not 
 - A kid signed in to their own supervised account only plays what YouTube allows that account. When YouTube refuses a
   video, HearthTube doesn't fetch it another way.
 - The parent PIN is Hearth's when Hearth has one. Without it, a kids profile can't choose a PIN: HearthTube's own is
-  chosen only without Hearth and before any account is signed in, or in an adult's profile. Five wrong tries lock
-  checks for a minute.
+  chosen only without Hearth and before any account is signed in, or in an adult's profile. After five wrong tries
+  in a row, each further wrong one makes the pad wait, from 30 seconds doubling up to an hour (as Hearth's PIN does).
 - A kids profile with nobody signed in shows and plays nothing, however HearthTube was opened (launcher, link, cast,
   voice or Google TV search, Watch Next, a shortcut): Home says "Ask a parent to sign in", search, channels and the
   player refuse, and the welcome asks for the parent PIN (`LaunchGate`). Adult profiles are unchanged.

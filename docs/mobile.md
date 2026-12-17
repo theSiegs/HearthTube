@@ -1,6 +1,6 @@
 # HearthTube Mobile
 
-The phone and tablet app. **Work in progress: not released, and not yet tried on a real supervised phone.** It is a
+The phone and tablet app. **Early: published as a pre-release since 2026.12.17, and not yet tried on a real supervised phone.** It is a
 separate app (`com.thesiegs.hearthtube.mobile`) built from the same code as the TV app, so the kids' protections work
 the same way.
 
@@ -79,8 +79,10 @@ the same way.
   tested; stopping a video at the limit hasn't been run on a device yet.)
 - **Links.** Links to youtube.com and youtu.be can open in this app, so they go through the same filters. Android
   doesn't hand them over by itself: see "Installing" below.
-- **Left out on purpose:** picture-in-picture, background play (not offered), voice search, the TV's play queue and notifications
-  tabs, boot receivers, overlay and package-delete permissions, the zip restore screen, and any update feed.
+- **Picture-in-picture** for adults: swiping the video down, or leaving the app while it plays, keeps it in a small
+  window. Not in kids mode.
+- **Left out on purpose:** background play (not offered), voice search, the TV's play queue and notifications
+  tabs, boot receivers, overlay and package-delete permissions, and the zip restore screen.
 
 ## Installing on a supervised phone
 
@@ -106,8 +108,13 @@ Its version is the TV app's: a release date (2026.10.18.2) built on the same Sma
 (`smarttubetv/src/hearthtube/release_version.txt`, through `gradle/hearthtube_version.gradle`), so About shows the same
 line in both. The version code rises with every release, which is what an update needs.
 
-There is no update feed yet: the app is set to find none (it must never offer SmartTube's). Until there is one, a
-new version is installed the way the first one was. Android's developer verification (from 2026 in some countries,
+Each release publishes `hearthtube-mobile_<abi>.apk` and a feed, `hearthtube-mobile.json`, next to the TV app's
+(`release.ps1`). Once a day the app reads the feed on the `stable` release (and `latest` when pre-releases are
+included, as they are by default in a pre-release build), downloads the APK for its ABI, and keeps it only if it
+matches the release asset's digest and is HearthTube signed with this app's key (`PhoneUpdater`). It installs
+with the screen off and no call. The first update needs one tap (offered when the app opens, and in About); after
+that HearthTube is its installer of record and updates go in without asking. If Family Link blocks installs, About
+says so and nothing else happens. It never offers SmartTube's updates. Android's developer verification (from 2026 in some countries,
 worldwide in 2027) will need the package registered; the limited-distribution account (up to 20 devices) fits a
 family.
 
@@ -156,6 +163,5 @@ daily limit without Hearth; the day never goes back or skips ahead when the phon
 - Tablet and phone layouts are checked on emulators only. Hearth's own wallpaper and accent reach the app only once
   Hearth accepts its package; until then it shows Bing's picture and the default accent.
 - Suggestions while typing in search, the player's suggestion rows, comments and chat, subtitles menus.
-- A mobile update feed and release script.
 - With Hearth on the phone (a launcher), reading its profile and allowance like the TV does: needs a package
   and signing agreement on Hearth's side.
