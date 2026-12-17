@@ -344,4 +344,23 @@ public class ChannelPageCardsTest {
             assertNull(card.channelId);
         }
     }
+
+    @Test
+    public void normalizedNames() {
+        assertEquals("kitty tales ai", ChannelPageCards.normalizeName("Kitty Tales AI"));
+        assertEquals("kitty tales ai", ChannelPageCards.normalizeName("  KITTY   tales\tAI \n"));
+        // Other spaces: no-break, ideographic
+        assertEquals("kitty tales ai", ChannelPageCards.normalizeName("Kitty Tales　AI"));
+        // Full-width letters, styled (mathematical bold) letters, a ligature
+        assertEquals("ai cat", ChannelPageCards.normalizeName("ＡＩ Ｃａｔ"));
+        assertEquals("ai cat", ChannelPageCards.normalizeName("𝐀𝐈 Cat"));
+        assertEquals("fish ai", ChannelPageCards.normalizeName("ﬁsh AI"));
+        // Full case folding: ß is ss, final sigma is sigma
+        assertEquals(ChannelPageCards.normalizeName("STRASSE"), ChannelPageCards.normalizeName("Straße"));
+        assertEquals(ChannelPageCards.normalizeName("ΚΟΣΜΟΣ"), ChannelPageCards.normalizeName("κοσμος"));
+        // Accents stay: a different name
+        assertFalse(ChannelPageCards.normalizeName("Pokémon AI").equals(ChannelPageCards.normalizeName("Pokemon AI")));
+        assertEquals("", ChannelPageCards.normalizeName(null));
+        assertEquals("", ChannelPageCards.normalizeName(" \t "));
+    }
 }

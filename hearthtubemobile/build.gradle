@@ -113,8 +113,11 @@ android {
 
 // AiSList's AI-channel lists ship in the app (assets/aislist, read by AiSlopList), so a kid's phone is covered from the
 // first start, even offline; the app fetches newer ones once a day. The copy is the one the TV app keeps in its sources.
+// Sync, not Copy, and every build: lists no longer in the sources (the old channel-name lists) must not stay in an
+// older build's copy, and Gradle doesn't see a stray file there as a change.
 def aislistAssets = file("$buildDir/generated/aislist/assets")
-def copyAiSlopLists = tasks.register('copyAiSlopLists', Copy) {
+def copyAiSlopLists = tasks.register('copyAiSlopLists', Sync) {
+    outputs.upToDateWhen { false }
     from(rootProject.file('smarttubetv/src/hearthtube/aislist'))
     into(new File(aislistAssets, 'aislist'))
 }

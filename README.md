@@ -71,5 +71,5 @@ here, not there.
 
 HearthTube is [SmartTube](https://github.com/yuliskov/SmartTube) by Yuriy Liskov and its contributors, with family
 features added. It works with the [Hearth](https://github.com/theSiegs/Hearth) launcher, uses the
-[AiSList](https://github.com/Override92/AiSList) AI-channel list (CC BY-NC 4.0), and SponsorBlock and DeArrow by Ajay
+[AiSList](https://github.com/Override92/AiSList) AI-channel lists (CC BY-NC 4.0, by the AiSList contributors), and SponsorBlock and DeArrow by Ajay
 Ramachandran. Released under the [MIT license](LICENSE). Developed with AI assistance.
