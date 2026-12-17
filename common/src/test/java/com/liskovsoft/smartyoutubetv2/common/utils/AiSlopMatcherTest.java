@@ -62,6 +62,29 @@ public class AiSlopMatcherTest {
         assertEquals(set(BLOCKED, BLOCKED_2), ids);
     }
 
+    /** The header AiSList's own aislist_blocklist_channelids.txt has (2026-12-17), with its "!" lines and format notes */
+    @Test
+    public void readsAiSListsOwnChannelIdList() throws IOException {
+        String aislist = "! AI Block Community Blocklist - Channel IDs (High Confidence)\n"
+                + "! Title: AISList - Blocklist (Channel IDs)\n"
+                + "! Homepage: https://aisloplist.com\n"
+                + "! License: CC BY-NC 4.0\n"
+                + "! Last Modified: 2026-12-17\n"
+                + "!\n"
+                + "! Format: One channel per line\n"
+                + "! - UCxxxxxxxxxxxxxxxxxxxxxx (YouTube channel ID format)\n"
+                + "! - Lines starting with ! are comments\n"
+                + "! - Empty lines are ignored\n"
+                + "!\n"
+                + "! Total Channels: 2 (unique channel IDs)\n"
+                + "! Entries:\n"
+                + BLOCKED + "\n"
+                + "\n"
+                + BLOCKED_2 + "\n";
+
+        assertEquals(set(BLOCKED, BLOCKED_2), parse(aislist));
+    }
+
     @Test
     public void duplicatesCountOnce() throws IOException {
         Set<String> ids = parse(HEADER + BLOCKED + "\n" + BLOCKED + "\n" + BLOCKED + "\n");

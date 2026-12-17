@@ -11,11 +11,12 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * HearthTube: AiSList's two lists of channels that mainly post AI-made videos, by channel ID, and what to do with a
- * video from one of them. Plain Java, no Android: {@link AiSlopList} keeps the lists up to date and asks this.
+ * HearthTube: AiSList's two lists of channels that mainly post AI-made videos (CC BY-NC 4.0, by the AiSList
+ * contributors), by channel ID, and what to do with a video from one of them. Plain Java, no Android: {@link AiSlopList} keeps the lists up to date and asks this.
  * <p>
- * List format: lines starting with ! are comments (the header: source, license, counts), every other line is one
- * channel ID ("UC" and 22 more characters). The channel lists (.tsv) have the channel's name after its ID and a tab:
+ * List format (AiSList's aislist_*_channelids.txt): lines starting with ! are comments (the header: title, license,
+ * date, format), blank lines are skipped, every other line is one channel ID ("UC" and 22 more characters). The
+ * channel lists (.tsv, from theSiegs/aislist-channel-ids, as AiSList has no names) have the channel's name after its ID and a tab:
  * most video tiles from YouTube's TV pages have the channel's name but not its ID, so kids profiles also go by the
  * name there. Only an exact name counts (see {@link #normalizeName}), and only for hiding: a label always needs the ID.
  */
