@@ -230,7 +230,8 @@ if (@($mobileBuilt | Where-Object { $_.versionName -ne $versionName -or $_.versi
 foreach ($abi in $abis + 'universal') {
     $apk = Join-Path $mobileApkDir "hearthtubemobile-$abi-release.apk"
     if (-not (Test-Path $apk -PathType Leaf)) { throw "Not built: $apk" }
-    $digests = @(Get-CertDigests (& $apksigner verify --print-certs $apk) 'Signer #1')
+    # apksigner names a single signer "Signer #1" or, newer ones, by scheme ("V2 Signer", "V3 Signer": the same key)
+    $digests = @(Get-CertDigests (& $apksigner verify --print-certs $apk) '(?:Signer #1|V\d+ Signer)' | Select-Object -Unique)
     if ($LASTEXITCODE -ne 0 -or $digests.Count -ne 1 -or $digests[0] -ne $lineageDigests[-1]) {
         throw "The phone app isn't signed with Hearth's key: $apk"
     }
